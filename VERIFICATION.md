@@ -730,3 +730,65 @@ No live Claude requests, live stop-path validation, plugin reload, automation
 creation, additional worker agents, or push occurred. The opt-in live SDK test
 was not enabled. The integration commit uses per-command disabled signing
 without changing persistent Git settings.
+
+## MCP, fork, usage, and context sync, 2026-12-02
+
+Before editing, the checkout was clean at dispatched HEAD
+`1664b0af67d2616acd367d0b8898d3e81b62e4b0`, and `UPSTREAM_COMMIT` matched
+`f7c4bde6d0fd60dae653bb5323535c3b749bfced`. GitHub history pinned to target
+`4dcced5e6fdaf64ad5aa792c5131b120bae0dca0` confirms the six dispatched provider
+commits in order; compare confirms baseline ancestry. Every provider file from
+all seven exact archives was compared, with changed-file sets matching GitHub.
+All six provider changes and their regressions are imported. The release bumps
+once from revision 17 to `0.1.0-telemetry.18+upstream.4dcced5`, using target
+package version `0.1.0`. Both root lockfile versions, baseline links, and exact
+source checksum are updated (103 target files; see UPSTREAM.md).
+
+The first full suite passed 548 tests but failed the public-import allowlist,
+which needed the newly declared React/Radix/test packages. After extending only
+those public package patterns, all tests passed. The first build failed because
+the installed SDK 0.6.157 frontend shim lacks the two SDK 0.6.214 MCP validation
+exports. The exact upstream pure helper module is now bundled locally for the
+card, with all 36 upstream SDK regression tests. The backend still uses public
+SDK 0.6.214 helpers. No check was skipped to work around either failure.
+
+Final automated checks:
+
+- `npm run typecheck`: passed with the deliberate SDK 0.6.214 pin.
+- `npm test`: 585 passed, 1 opt-in live SDK test skipped (41 files passed,
+  1 skipped). Includes model usage fallback; fork boundary parsing, resume,
+  source isolation and env rebuilds; MCP reauthentication notices; stale-probe,
+  resume and compaction context regressions; six real-SDK/fake-CLI elicitation
+  tests; the React form's validation and typed submission; and 36 upstream
+  helper tests. Fork telemetry, cache-write lifetimes, TTL/tooltips, bridge
+  conformance, public SDK import, and all prior coverage remain in the suite.
+- `npm run lint:type-aware`: passed, including typecheck.
+- `npm run build`: passed for server, host, and frontend on BB 0.50.1. It warns
+  about package SDK 0.6.214 versus build-host SDK 0.6.157; no automatic SDK
+  repinning occurred. Generated metadata truthfully records build SDK 0.6.157.
+  All three artifacts retain provider ID `claude-code-telemetry` and the new
+  version, matching package.json and both root lockfile versions.
+- `npm audit`: zero vulnerabilities after updating three transitive packages
+  within existing ranges (`@hono/node-server`, `cross-spawn`, and `ws`).
+- Both comparison patches regenerated against the exact target archive.
+  Runtime comparison now selects production TSX as well as TS. Generator
+  `--check` verifies freshness, patch application, and every resulting file.
+- Working-tree and staged `git diff --check`: passed.
+
+Host compatibility is deliberately changed: this release declares and pins
+SDK 0.6.214, matching upstream's elicitation minimum. The currently installed
+BB 0.50.1 / SDK 0.6.157 is below that floor; successful local compilation is not
+runtime certification on that host. Installing/running requires a compatible
+host update. MCP sign-in warning metadata/grouping requires #8336 and
+host-daemon protocol >=286. Retaining context breakdowns during estimates and
+the CLI's measured-total display require #8288's thread-view/CLI changes.
+MCP cards require #8287 app/SDK support, without an additional daemon wire
+change. Those BB core changes are outside the standalone import. The existing
+Agent SDK range is unchanged. The undocumented fork-boundary environment
+variable follows upstream; live scheduled-task timing and the short-lived
+context probe's task behavior were not exercised here.
+
+No live Claude requests, live browser/card rendering, Windows junction check,
+plugin reload, host update, automation creation, worker agents, or push occurred.
+The opt-in live test remained disabled. The local integration commit uses
+per-command disabled signing without changing persistent Git settings.

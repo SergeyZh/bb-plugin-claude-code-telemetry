@@ -1,5 +1,5 @@
 // Backported from get-bb/bb at d9bcc98cac2b924e4c667e435d721a602e63e4c4.
-// Keep SDK 0.6.104 standalone compatibility until these helpers are published.
+// Retained from the SDK 0.6.104 standalone adaptation with its regression coverage.
 function isHighSurrogateAt(value: string, index: number): boolean {
   const code = value.charCodeAt(index);
   return code >= 0xd800 && code <= 0xdbff;

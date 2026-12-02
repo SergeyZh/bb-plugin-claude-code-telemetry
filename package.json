@@ -1,12 +1,12 @@
 {
   "name": "bb-plugin-claude-code-telemetry",
-  "version": "0.1.0-telemetry.17+upstream.f7c4bde",
+  "version": "0.1.0-telemetry.18+upstream.4dcced5",
   "private": true,
   "type": "module",
   "description": "Run Claude Code alongside the built-in provider with usage telemetry for each model request.",
   "engines": {
     "bb": ">=0.48.1",
-    "bbPluginSdk": ">=0.6.104",
+    "bbPluginSdk": ">=0.6.214",
     "node": ">=22"
   },
   "bb": {
@@ -16,7 +16,7 @@
       "icon": "./icons/claude-code.svg"
     },
     "server": "./server.ts",
-    "app": "./app.ts",
+    "app": "./app.tsx",
     "host": "./src/host.ts",
     "experimental_providers": [
       {
@@ -37,21 +37,34 @@
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^0.93.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22.20.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "better-sqlite3": "12.11.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "cron-parser": "^5.10.3",
     "hono": "4.13.16",
     "jsdom": "26.1.0",
     "oxlint": "^1.91.0",
     "oxlint-tsgolint": "^7.0.2006",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
     "typescript": "^5.7.0",
     "vitest": "^4.1.12"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.318",
-    "@get-bb/plugin-sdk": "0.6.104",
+    "@get-bb/plugin-sdk": "0.6.214",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@radix-ui/react-checkbox": "^1.4.1",
+    "@radix-ui/react-label": "^2.1.17",
+    "@radix-ui/react-radio-group": "^1.5.1",
+    "@radix-ui/react-slot": "^1.5.0",
     "zod": "^4.6.7"
   },
   "license": "MIT"

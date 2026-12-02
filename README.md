@@ -3,7 +3,7 @@
 A standalone fork of BB's Claude Code provider, installed alongside it.
 
 - Plugin and provider ID: `claude-code-telemetry`
-- Version: `0.1.0-telemetry.17+upstream.f7c4bde` (see [versioning](UPSTREAM.md#versioning))
+- Version: `0.1.0-telemetry.18+upstream.4dcced5` (see [versioning](UPSTREAM.md#versioning))
 - Picker name: **Claude Code Telemetry**
 - Original provider: `claude-code`, unchanged
 
@@ -18,7 +18,7 @@ as the built-in provider. It adds a separate picker entry and plugin settings;
 existing threads keep their provider, and the built-in provider stays available.
 
 This comparison is against the original provider at
-[`f7c4bde` (2026-11-25)](https://github.com/get-bb/bb/tree/f7c4bde6d0fd60dae653bb5323535c3b749bfced/plugins/provider-claude-code),
+[`4dcced5` (2026-12-01)](https://github.com/get-bb/bb/tree/4dcced5e6fdaf64ad5aa792c5131b120bae0dca0/plugins/provider-claude-code),
 the latest upstream provider revision imported into this fork.
 
 | Capability | Original provider at this revision | Claude Code Telemetry |
@@ -88,8 +88,8 @@ host-worker log forwarding additionally requires daemon protocol >=273. See
   mixed lifetimes can coexist, and model or prompt-prefix changes can prevent
   reuse. A selected or reported one-hour TTL does not prove that the entire
   conversation will be reusable for an hour.
-- **Compatibility depends on the host.** Requires BB 0.48.1 or newer with a
-  compatible Plugin SDK and a working Claude login or API access. The TTL
+- **Compatibility depends on the host.** Requires BB 0.48.1 or newer with
+  Plugin SDK >=0.6.214 and a working Claude login or API access. The TTL
   selector requires Claude Code 2.1.242 or later. Displaying imported Bash
   descriptions requires BB support for SDK 0.6.117's description field; BB
   0.48.1 / SDK 0.6.104 ignores that field.
@@ -97,8 +97,8 @@ host-worker log forwarding additionally requires daemon protocol >=273. See
   cards requires upstream #7797 across runtime, daemon, server, and projection
   (host-daemon protocol 269 or newer). Contributed environment variables on
   health, installation, and command-list requests require #7722 (protocol 270
-  or newer). This provider accepts older requests and bundles the required
-  helper backports while retaining SDK 0.6.104.
+  or newer). This provider still accepts requests without optional contributed environment
+  variables, but now pins SDK 0.6.214 and requires a compatible host.
 - **Upstream maintenance is manual.** This is a standalone fork.
   Updating the built-in provider does not update this plugin. Fixes to BB's
   core or daemon require updating BB itself. The tested versions and live-check
@@ -238,3 +238,18 @@ image-path reads settle once as `imageView`; failed and text-only reads remain
 `fileRead`. SDK 0.6.104 already supports these events. Consistent default titles
 and Eye icons for unlabelled image views require the matching BB thread-view
 update. See [image-read compatibility notes](UPSTREAM.md#image-read-preview-sync-2026-11-25).
+
+## MCP, fork, usage, and context sync
+
+The 2026-12-02 import adds model-scoped usage fallback, Windows skill junctions,
+fork-time task restoration boundaries, MCP reauthentication notices, retained
+context usage on resume, and MCP elicitation cards. The card uses the fork's
+`claude-code-telemetry/mcp-elicitation` namespace and preserves TTL tooltips.
+
+Plugin SDK 0.6.214 is now pinned and declared as the minimum host SDK. The
+installed BB 0.50.1 uses SDK 0.6.157 and does not satisfy this release's floor;
+building locally succeeds, but installing or running it requires a host update.
+MCP sign-in warning grouping requires #8336 and host-daemon protocol >=286.
+Keeping the context breakdown during estimates needs #8288's BB thread-view
+changes. The provider alone cannot add either host behavior. See the
+[full import notes](UPSTREAM.md#mcp-fork-usage-and-context-sync-2026-12-02).

@@ -1,18 +1,23 @@
-diff --git a/app.ts b/app.ts
-new file mode 100644
-index 0000000000000000000000000000000000000000..3fcfa2bd952bb34e8c27e432ca15cb7beb5bab3a
---- /dev/null
-+++ b/app.ts
-@@ -0,0 +1,9 @@
-+import { definePluginApp } from "@get-bb/plugin-sdk/app";
+diff --git a/app.tsx b/app.tsx
+index 65cea1cc21de4d0e6ef8162412c31735df1ade11..c5645e0aa927511728636c68ccbc8b9d83fc30a9 100644
+--- a/app.tsx
++++ b/app.tsx
+@@ -1,9 +1,14 @@
++import { McpElicitationForm } from "./src/components/ui/mcp-elicitation-form.js";
+ import { definePluginApp } from "@get-bb/plugin-sdk/app";
+-import { McpElicitationForm } from "@/components/ui/mcp-elicitation-form";
 +import { mountPromptCacheTooltips } from "./src/prompt-cache-tooltips.js";
-+
-+export default definePluginApp((app) => {
+ 
+ export default definePluginApp((app) => {
+   app.slots.pendingInteraction({
+     id: "mcp-elicitation",
+     component: McpElicitationForm,
+   });
 +  app.contentScripts.register({
 +    id: "prompt-cache-tooltips",
 +    mount: ({ signal }) => mountPromptCacheTooltips(signal),
 +  });
-+});
+ });
 diff --git a/server.ts b/server.ts
 index 12a77d3b090bcc905a4d8e7b7667f2b1d025a8e8..7a259d86a84728e8bea245a6d88b8590a5511c61 100644
 --- a/server.ts
@@ -52,7 +57,7 @@ index 12a77d3b090bcc905a4d8e7b7667f2b1d025a8e8..7a259d86a84728e8bea245a6d88b8590
        passthrough: ["BB_CLAUDE_CODE_EXECUTABLE", "CLAUDE_CODE_OAUTH_TOKEN"],
      },
 diff --git a/src/bridge/bridge.ts b/src/bridge/bridge.ts
-index 11c3126d1ef5d734568dee61efd76a4d96a4117d..655b3cbf000fda8fa9cb90741b71e9f7de86a35c 100644
+index 119231c3fbd2475c0bf4a4021d6184a44c26d62b..7d6586d028c8db525d02d6ce5c3056d3d47546bd 100644
 --- a/src/bridge/bridge.ts
 +++ b/src/bridge/bridge.ts
 @@ -13,7 +13,6 @@ import {
@@ -63,27 +68,44 @@ index 11c3126d1ef5d734568dee61efd76a4d96a4117d..655b3cbf000fda8fa9cb90741b71e9f7
    PROVIDER_BRIDGE_PROTOCOL_VERSION,
    THREAD_DELTA_GRAMMAR_V3,
    THREAD_DELTA_NOTIFICATION_METHOD,
-@@ -27,13 +26,16 @@ import {
+@@ -27,27 +26,30 @@ import {
    decodeBridgeJsonRpcResponse,
    runBridgeRequest,
    shouldAutoDenyInteractiveRequest,
 -  experimental_buildProviderCliEnv as buildProviderCliEnv,
+   type BridgeJsonRpcResponse,
    type BridgeToolCallRequest,
+   type McpElicitation,
 -  type UnansweredInteractionCause,
-   experimental_defineProviderBridge,
-+} from "@get-bb/plugin-sdk/provider-bridge";
+   experimental_buildMcpElicitationResult as buildMcpElicitationResult,
+-  experimental_defineProviderBridge,
+   experimental_mcpElicitationResponseSchema as mcpElicitationResponseSchema,
+   experimental_normalizeMcpElicitation as normalizeMcpElicitation,
+-  experimental_unansweredInteractionErrorMessage,
+-  experimental_unansweredInteractionWarning,
+   PLUGIN_INTERACTION_MAX_TITLE_LENGTH,
++  experimental_defineProviderBridge,
+ } from "@get-bb/plugin-sdk/provider-bridge";
 +import {
 +  BRIDGE_NOTIFICATION_METHODS,
 +  buildProviderCliEnv,
 +  type UnansweredInteractionCause,
-   experimental_unansweredInteractionErrorMessage,
-   experimental_unansweredInteractionWarning,
--} from "@get-bb/plugin-sdk/provider-bridge";
++  experimental_unansweredInteractionErrorMessage,
++  experimental_unansweredInteractionWarning,
 +} from "./sdk-compat.js";
  import { randomUUID } from "node:crypto";
  import { join as joinPath, resolve as resolvePath } from "node:path";
  import { isDeepStrictEqual } from "node:util";
-@@ -453,6 +455,26 @@ function resolvePendingSessionWork(
+ import {
+   type CanUseTool,
+   type ElicitationResult,
+-  type HookCallback,
+   type OnElicitation,
++  type HookCallback,
+   type PermissionResult,
+   type SDKMessage,
+ } from "@anthropic-ai/claude-agent-sdk";
+@@ -477,6 +479,26 @@ function resolvePendingSessionWork(
    resolvePendingInteractiveRequests(threadSession, message);
  }
  
@@ -110,7 +132,7 @@ index 11c3126d1ef5d734568dee61efd76a4d96a4117d..655b3cbf000fda8fa9cb90741b71e9f7
  function applyChromeSetting(
    attachment: ThreadAttachment,
    enabled: boolean | undefined,
-@@ -1099,6 +1121,7 @@ function toSessionConstructionConfig(
+@@ -1137,6 +1159,7 @@ function toSessionConstructionConfig(
        permissionScope: params.permissionScope,
        plugins: params.plugins,
        sandboxEnabled: params.sandboxEnabled,
@@ -118,7 +140,16 @@ index 11c3126d1ef5d734568dee61efd76a4d96a4117d..655b3cbf000fda8fa9cb90741b71e9f7
      },
    };
  }
-@@ -2692,6 +2715,7 @@ async function runTurnInput(
+@@ -2287,7 +2310,7 @@ function createForwardUserQuestionRequest(
+     });
+ }
+ 
+-const CLAUDE_MCP_ELICITATION_KIND = "provider-claude-code/mcp-elicitation";
++const CLAUDE_MCP_ELICITATION_KIND = "claude-code-telemetry/mcp-elicitation";
+ 
+ const requestAnswerResolutionSchema = z.object({
+   kind: z.literal("request_answer"),
+@@ -3000,6 +3023,7 @@ async function runTurnInput(
        applyTurnEnvironment(attachment, params.config);
      }
      applyChromeSetting(attachment, params.chromeEnabled);
@@ -214,12 +245,12 @@ index 23574c0a3adee573d9860635c9f88d1001ec5d86..31292d379ebbac9073e5450883d2fb6a
      method: z.literal("thread/start"),
 diff --git a/src/bridge/maintenance-compat.ts b/src/bridge/maintenance-compat.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..f86283f36b38b9834c8847d702dde24f9a2a93b0
+index 0000000000000000000000000000000000000000..9b7d0e83f43d95eff2460801a5c95171d3f782f0
 --- /dev/null
 +++ b/src/bridge/maintenance-compat.ts
 @@ -0,0 +1,112 @@
 +// Backported from get-bb/bb at d9bcc98cac2b924e4c667e435d721a602e63e4c4.
-+// Keep SDK 0.6.104 standalone compatibility until these helpers are published.
++// Retained from the SDK 0.6.104 standalone adaptation with its regression coverage.
 +import {
 +  experimental_hostToolchain as hostToolchain,
 +  experimental_execHostFile as execHostFile,
@@ -344,7 +375,7 @@ index 1f014b194f47a97d00e0a6d59cb8efb2ea2f17ba..dc0f3311f917a00709a1adef3a73c122
  export const PROVIDER_COMMANDS_STATE_KIND = "bb/provider-commands";
  
 diff --git a/src/bridge/provider-maintenance.ts b/src/bridge/provider-maintenance.ts
-index b68306ae78d556d40a6039e64e914b1e0c7f87ac..d2905a7d1305844162cd5414197a1f92763db87b 100644
+index 1f7217cd7be3e399ee13408fe4e3cab940fc88a7..0561d8505e02f060e4327be4ad2af597a37b78c8 100644
 --- a/src/bridge/provider-maintenance.ts
 +++ b/src/bridge/provider-maintenance.ts
 @@ -1,3 +1,9 @@
@@ -385,12 +416,12 @@ index b68306ae78d556d40a6039e64e914b1e0c7f87ac..d2905a7d1305844162cd5414197a1f92
          })
 diff --git a/src/bridge/sdk-compat.ts b/src/bridge/sdk-compat.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..37a56fa36defd0ad3c6c1f477cfe378d68f815d2
+index 0000000000000000000000000000000000000000..2f586b11926fb45dc2fff3ebd5d4d797466af391
 --- /dev/null
 +++ b/src/bridge/sdk-compat.ts
 @@ -0,0 +1,103 @@
 +// Backported from get-bb/bb at d9bcc98cac2b924e4c667e435d721a602e63e4c4.
-+// Keep SDK 0.6.104 standalone compatibility until these helpers are published.
++// Retained from the SDK 0.6.104 standalone adaptation with its regression coverage.
 +import {
 +  buildShellEnvOverrides,
 +  withoutBridgeRuntimeEnv,
@@ -521,8 +552,879 @@ index c69a1af6797dee341fec4e4ac08a9bd096f0d2e2..ec7fc7fe1f3ad918dcb8c22e856e12f0
    };
  }
  
+diff --git a/src/components/ui/button.tsx b/src/components/ui/button.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..1d049e677a08c3434c2d8f31ee561fdc64c441d1
+--- /dev/null
++++ b/src/components/ui/button.tsx
+@@ -0,0 +1,59 @@
++import * as React from "react";
++import { Slot } from "@radix-ui/react-slot";
++import { cva, type VariantProps } from "class-variance-authority";
++
++import { cn } from "../../lib/utils";
++import { CONTROL_HOVER_TRANSITION } from "./motion.js";
++
++const buttonVariants = cva(
++  `inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ${CONTROL_HOVER_TRANSITION} focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_[data-icon-root]]:pointer-events-none [&_[data-icon-root]]:size-4 [&_[data-icon-root]]:shrink-0`,
++  {
++    variants: {
++      variant: {
++        default: "bg-foreground text-background hover:bg-foreground/90",
++        destructive:
++          "bg-destructive text-destructive-foreground hover:bg-destructive/90",
++        outline:
++          "border border-input bg-transparent hover:bg-state-hover hover:text-foreground",
++        secondary:
++          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
++        ghost:
++          "hover:bg-state-hover hover:text-foreground aria-pressed:bg-state-active aria-pressed:text-foreground aria-pressed:hover:bg-state-active data-[state=open]:bg-state-active data-[state=open]:text-foreground data-[state=open]:hover:bg-state-active",
++        link: "text-primary underline-offset-4 hover:underline",
++      },
++      size: {
++        default: "h-9 px-4 py-2",
++        sm: "h-8 rounded-md px-3 text-xs",
++        lg: "h-10 rounded-md px-8",
++        icon: "h-9 w-9",
++      },
++    },
++    defaultVariants: {
++      variant: "default",
++      size: "default",
++    },
++  },
++);
++
++export interface ButtonProps
++  extends
++    Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "title">,
++    VariantProps<typeof buttonVariants> {
++  asChild?: boolean;
++}
++
++const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
++  ({ className, variant, size, asChild = false, ...props }, ref) => {
++    const Comp = asChild ? Slot : "button";
++    return (
++      <Comp
++        className={cn(buttonVariants({ variant, size, className }))}
++        ref={ref}
++        {...props}
++      />
++    );
++  },
++);
++Button.displayName = "Button";
++
++export { Button, buttonVariants };
+diff --git a/src/components/ui/checkbox.tsx b/src/components/ui/checkbox.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..d960359ff55d30053a95f729a656bba26a293fb9
+--- /dev/null
++++ b/src/components/ui/checkbox.tsx
+@@ -0,0 +1,29 @@
++import * as React from "react";
++import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
++
++import { cn } from "../../lib/utils";
++import { CONTROL_HOVER_TRANSITION } from "./motion.js";
++import { Icon } from "../../components/ui/icon.js";
++
++const Checkbox = React.forwardRef<
++  React.ComponentRef<typeof CheckboxPrimitive.Root>,
++  React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>
++>(({ className, ...props }, ref) => (
++  <CheckboxPrimitive.Root
++    ref={ref}
++    className={cn(
++      `peer size-4 shrink-0 rounded-sm border border-input shadow-xs ${CONTROL_HOVER_TRANSITION} focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-foreground data-[state=checked]:bg-foreground data-[state=checked]:text-background`,
++      className,
++    )}
++    {...props}
++  >
++    <CheckboxPrimitive.Indicator
++      className={cn("flex items-center justify-center text-current")}
++    >
++      <Icon name="Check" className="size-3.5" />
++    </CheckboxPrimitive.Indicator>
++  </CheckboxPrimitive.Root>
++));
++Checkbox.displayName = CheckboxPrimitive.Root.displayName;
++
++export { Checkbox };
+diff --git a/src/components/ui/coarse-pointer-sizing.ts b/src/components/ui/coarse-pointer-sizing.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..30ff2d281f19962c80c5255aa7e2a04ade16e6e2
+--- /dev/null
++++ b/src/components/ui/coarse-pointer-sizing.ts
+@@ -0,0 +1,66 @@
++export const COARSE_POINTER_TEXT_BASE_CLASS =
++  "text-sm max-md:pointer-coarse:text-base";
++
++export const COARSE_POINTER_TEXT_SM_CLASS =
++  "text-xs max-md:pointer-coarse:text-sm";
++
++export const COARSE_POINTER_ICON_SIZE_CLASS =
++  "size-4 max-md:pointer-coarse:size-5";
++
++export const COARSE_POINTER_ICON_SIZE_SHRINK_CLASS =
++  "size-4 shrink-0 max-md:pointer-coarse:size-5";
++
++export const COARSE_POINTER_COMPACT_ICON_SIZE_CLASS =
++  "size-3.5 max-md:pointer-coarse:size-5";
++
++export const COARSE_POINTER_COMPACT_ICON_SIZE_SHRINK_CLASS =
++  "size-3.5 shrink-0 max-md:pointer-coarse:size-5";
++
++export const COARSE_POINTER_DOT_SIZE_CLASS =
++  "size-1.5 max-md:pointer-coarse:size-2";
++
++export const COARSE_POINTER_GLYPH_BOX_CLASS =
++  "h-4 w-4 max-md:pointer-coarse:h-5 max-md:pointer-coarse:w-5";
++
++export const COARSE_POINTER_CHECK_SLOT_CLASS =
++  "h-3.5 w-3.5 max-md:pointer-coarse:h-5 max-md:pointer-coarse:w-5";
++
++const HEADER_ICON_BUTTON_BOX_CLASS =
++  "h-[28px] w-[28px] rounded-md p-0 max-md:pointer-coarse:h-[36px] max-md:pointer-coarse:w-[36px]";
++
++export const COARSE_POINTER_HEADER_ICON_BUTTON_CLASS = `${HEADER_ICON_BUTTON_BOX_CLASS} [&_[data-icon-root]]:size-[16px] max-md:pointer-coarse:[&_[data-icon-root]]:size-[20px]`;
++
++export const COARSE_POINTER_HEADER_REDUCED_GLYPH_ICON_BUTTON_CLASS = `${HEADER_ICON_BUTTON_BOX_CLASS} [&_[data-icon-root]]:size-[13px] max-md:pointer-coarse:[&_[data-icon-root]]:size-[16px]`;
++
++export const COARSE_POINTER_COMPACT_ICON_BUTTON_CLASS =
++  "h-7 w-7 rounded-md p-0 [&_[data-icon-root]]:size-3.5 max-md:pointer-coarse:h-9 max-md:pointer-coarse:w-9 max-md:pointer-coarse:[&_[data-icon-root]]:size-5";
++
++export const COARSE_POINTER_CHILD_ICON_BUTTON_CLASS =
++  "h-8 w-8 justify-center p-0 [&>[data-icon-root]]:size-4 max-md:pointer-coarse:h-9 max-md:pointer-coarse:w-9 max-md:pointer-coarse:[&>[data-icon-root]]:size-5";
++
++export const COARSE_POINTER_TOOLBAR_ACTION_BUTTON_CLASS =
++  "h-7 rounded-md border-border bg-transparent px-2 text-xs font-medium text-foreground shadow-none hover:bg-state-hover hover:text-foreground max-md:pointer-coarse:h-9";
++
++export const COARSE_POINTER_PROMPT_ACTION_BUTTON_CLASS =
++  "h-8 px-2 transition-all max-md:pointer-coarse:h-10 max-md:pointer-coarse:px-3";
++
++export const COARSE_POINTER_PROMPT_ICON_ACTION_BUTTON_CLASS =
++  "size-auto h-8 px-2 transition-all max-md:pointer-coarse:h-10 max-md:pointer-coarse:px-3";
++
++export const COARSE_POINTER_PROMPT_COMBO_BUTTON_CLASS =
++  "h-8 w-8 rounded-l-none border-l border-l-primary-foreground/20 px-0 transition-all hover:border-l-primary-foreground/30 max-md:pointer-coarse:h-10 max-md:pointer-coarse:w-10";
++
++export const COARSE_POINTER_INPUT_HEIGHT_CLASS =
++  "h-9 max-md:pointer-coarse:h-10";
++
++export const COARSE_POINTER_COMPACT_ROW_HEIGHT_CLASS =
++  "h-7 max-md:pointer-coarse:h-9";
++
++export const COARSE_POINTER_ROW_HEIGHT_CLASS =
++  "h-[var(--bb-sidebar-row-height)] max-md:pointer-coarse:h-[var(--bb-sidebar-row-height-coarse)]";
++
++export const COARSE_POINTER_PROVIDER_TAB_SIZE_CLASS =
++  "h-7 w-6 max-md:pointer-coarse:h-9 max-md:pointer-coarse:w-9";
++
++export const COARSE_POINTER_ROW_ACTION_SIZE_CLASS =
++  "h-7 w-7 max-md:pointer-coarse:h-9 max-md:pointer-coarse:w-9";
+diff --git a/src/components/ui/icon.tsx b/src/components/ui/icon.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..1bb8fb0c8c5311c9c6efdbead2c9338d38e166a7
+--- /dev/null
++++ b/src/components/ui/icon.tsx
+@@ -0,0 +1,8 @@
++import {
++  experimental_Icon,
++  type ExperimentalIconProps,
++} from "@get-bb/plugin-sdk/app";
++
++export type IconName = string;
++export type IconProps = ExperimentalIconProps;
++export const Icon = experimental_Icon;
+diff --git a/src/components/ui/input.tsx b/src/components/ui/input.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..ccb7295a5c70bc2b756c47d5b977c01b66638501
+--- /dev/null
++++ b/src/components/ui/input.tsx
+@@ -0,0 +1,30 @@
++import * as React from "react";
++
++import {
++  COARSE_POINTER_INPUT_HEIGHT_CLASS,
++  COARSE_POINTER_TEXT_BASE_CLASS,
++} from "./coarse-pointer-sizing.js";
++import { cn } from "../../lib/utils";
++import { CONTROL_HOVER_TRANSITION } from "./motion.js";
++
++const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
++  ({ className, type, ...props }, ref) => {
++    return (
++      <input
++        type={type}
++        autoComplete="off"
++        className={cn(
++          `flex w-full rounded-md border border-input bg-transparent pl-3 pr-3 py-1 ${CONTROL_HOVER_TRANSITION} file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50`,
++          COARSE_POINTER_INPUT_HEIGHT_CLASS,
++          COARSE_POINTER_TEXT_BASE_CLASS,
++          className,
++        )}
++        ref={ref}
++        {...props}
++      />
++    );
++  },
++);
++Input.displayName = "Input";
++
++export { Input };
+diff --git a/src/components/ui/label.tsx b/src/components/ui/label.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..bbbb6f5ade858ffbb6843a60789ca7f7ae3fb0d5
+--- /dev/null
++++ b/src/components/ui/label.tsx
+@@ -0,0 +1,21 @@
++import * as React from "react";
++import * as LabelPrimitive from "@radix-ui/react-label";
++
++import { cn } from "../../lib/utils";
++
++const Label = React.forwardRef<
++  React.ComponentRef<typeof LabelPrimitive.Root>,
++  React.ComponentPropsWithoutRef<typeof LabelPrimitive.Root>
++>(({ className, ...props }, ref) => (
++  <LabelPrimitive.Root
++    ref={ref}
++    className={cn(
++      "text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70",
++      className,
++    )}
++    {...props}
++  />
++));
++Label.displayName = LabelPrimitive.Root.displayName;
++
++export { Label };
+diff --git a/src/components/ui/mcp-elicitation-field.tsx b/src/components/ui/mcp-elicitation-field.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..3e80797891d5fc6f699ca32fd930a02b7de8d49a
+--- /dev/null
++++ b/src/components/ui/mcp-elicitation-field.tsx
+@@ -0,0 +1,196 @@
++import { useId } from "react";
++import { Button } from "./button";
++import { Checkbox } from "./checkbox";
++import { Input } from "./input";
++import { Label } from "./label";
++import { RadioGroup, RadioGroupItem } from "./radio-group";
++import type { McpFormField } from "@get-bb/plugin-sdk/app";
++
++export type McpFormDraftValue = string | boolean | string[];
++
++export function McpElicitationField({
++  field,
++  value,
++  error,
++  disabled,
++  onChange,
++}: {
++  field: McpFormField;
++  value: McpFormDraftValue | undefined;
++  error: string | undefined;
++  disabled: boolean;
++  onChange(value: McpFormDraftValue | undefined): void;
++}) {
++  const id = useId();
++  const descriptionId = `${id}-description`;
++  const errorId = `${id}-error`;
++  const describedBy =
++    [field.description !== null ? descriptionId : null, error ? errorId : null]
++      .filter(Boolean)
++      .join(" ") || undefined;
++
++  return (
++    <div className="min-w-0 space-y-2">
++      <div className="flex items-center gap-2">
++        <Label
++          id={`${id}-label`}
++          htmlFor={id}
++          className="text-sm font-semibold"
++        >
++          {field.title}
++        </Label>
++        {!field.required ? (
++          <span className="text-xs text-muted-foreground">Optional</span>
++        ) : null}
++        {!field.required && value !== undefined ? (
++          <Button
++            type="button"
++            size="sm"
++            variant="ghost"
++            className="ml-auto h-6 px-2"
++            disabled={disabled}
++            aria-label={`Clear ${field.title}`}
++            onClick={() => onChange(undefined)}
++          >
++            Clear
++          </Button>
++        ) : null}
++      </div>
++      {field.description !== null ? (
++        <p id={descriptionId} className="text-xs text-muted-foreground">
++          {field.description}
++        </p>
++      ) : null}
++      {field.kind === "boolean" ? (
++        <RadioGroup
++          id={id}
++          aria-labelledby={`${id}-label`}
++          aria-describedby={describedBy}
++          aria-invalid={Boolean(error)}
++          value={typeof value === "boolean" ? String(value) : ""}
++          disabled={disabled}
++          onValueChange={(choice) => onChange(choice === "true")}
++          className="flex flex-wrap gap-1"
++        >
++          {[true, false].map((choice) => (
++            <div
++              key={String(choice)}
++              className={`relative flex min-h-8 select-none items-center gap-2.5 rounded-md px-2.5 py-1.5 ${value === choice ? "bg-surface-selected" : "hover:bg-state-hover"}`}
++            >
++              <RadioGroupItem value={String(choice)} id={`${id}-${choice}`} />
++              <Label
++                htmlFor={`${id}-${choice}`}
++                className="cursor-pointer text-sm font-medium after:absolute after:inset-0 after:rounded-md after:content-['']"
++              >
++                {choice ? "Yes" : "No"}
++              </Label>
++            </div>
++          ))}
++        </RadioGroup>
++      ) : field.kind === "enum" ? (
++        <RadioGroup
++          id={id}
++          aria-labelledby={`${id}-label`}
++          aria-describedby={describedBy}
++          aria-invalid={Boolean(error)}
++          value={
++            value === undefined
++              ? ""
++              : String(
++                  field.options.findIndex((option) => option.value === value),
++                )
++          }
++          disabled={disabled}
++          className="gap-0.5"
++          onValueChange={(index) => {
++            const option = field.options[Number(index)];
++            if (option) onChange(option.value);
++          }}
++        >
++          {field.options.map((option, index) => (
++            <div
++              key={option.value}
++              className={`relative flex min-h-8 select-none items-center gap-2.5 rounded-md px-2.5 py-1.5 ${value === option.value ? "bg-surface-selected" : "hover:bg-state-hover"}`}
++            >
++              <RadioGroupItem value={String(index)} id={`${id}-${index}`} />
++              <Label
++                htmlFor={`${id}-${index}`}
++                className="flex-1 cursor-pointer text-sm font-medium after:absolute after:inset-0 after:rounded-md after:content-['']"
++              >
++                {option.label}
++              </Label>
++            </div>
++          ))}
++        </RadioGroup>
++      ) : field.kind === "multi_enum" ? (
++        <div
++          id={id}
++          role="group"
++          aria-labelledby={`${id}-label`}
++          aria-describedby={describedBy}
++          aria-invalid={Boolean(error)}
++          className="space-y-0.5"
++        >
++          {field.options.map((option, index) => {
++            const selected = Array.isArray(value) ? value : [];
++            return (
++              <div
++                key={option.value}
++                className={`relative flex min-h-8 select-none items-center gap-2.5 rounded-md px-2.5 py-1.5 ${selected.includes(option.value) ? "bg-surface-selected" : "hover:bg-state-hover"}`}
++              >
++                <Checkbox
++                  id={`${id}-${index}`}
++                  checked={selected.includes(option.value)}
++                  disabled={disabled}
++                  onCheckedChange={(checked) =>
++                    onChange(
++                      checked === true
++                        ? [...selected, option.value]
++                        : selected.filter((entry) => entry !== option.value),
++                    )
++                  }
++                />
++                <Label
++                  htmlFor={`${id}-${index}`}
++                  className="flex-1 cursor-pointer text-sm font-medium after:absolute after:inset-0 after:rounded-md after:content-['']"
++                >
++                  {option.label}
++                </Label>
++              </div>
++            );
++          })}
++        </div>
++      ) : (
++        <Input
++          id={id}
++          value={typeof value === "string" ? value : ""}
++          type={
++            field.kind === "string" && field.format === "email"
++              ? "email"
++              : field.kind === "string" && field.format === "date"
++                ? "date"
++                : "text"
++          }
++          inputMode={
++            field.kind === "integer"
++              ? "numeric"
++              : field.kind === "number"
++                ? "decimal"
++                : field.kind === "string" && field.format === "uri"
++                  ? "url"
++                  : undefined
++          }
++          aria-describedby={describedBy}
++          aria-invalid={Boolean(error)}
++          disabled={disabled}
++          onChange={(event) => onChange(event.target.value)}
++        />
++      )}
++      {error ? (
++        <p id={errorId} role="alert" className="text-xs text-destructive-text">
++          {error}
++        </p>
++      ) : null}
++    </div>
++  );
++}
+diff --git a/src/components/ui/mcp-elicitation-form.tsx b/src/components/ui/mcp-elicitation-form.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..35755cd7217c5720b2095501f3a4b00db760e1c1
+--- /dev/null
++++ b/src/components/ui/mcp-elicitation-form.tsx
+@@ -0,0 +1,356 @@
++import { parseMcpElicitation, validateMcpFormContent } from "../../mcp-elicitation-compat.js";
++import { useMemo, useState } from "react";
++import {
++  UrlLink,
++  useBbNavigate,
++  type JsonValue,
++  type McpElicitation,
++  type McpElicitationResponse,
++  type PluginPendingInteractionProps,
++} from "@get-bb/plugin-sdk/app";
++import { Button } from "./button";
++import { Icon } from "./icon";
++import {
++  McpElicitationField,
++  type McpFormDraftValue,
++} from "./mcp-elicitation-field";
++
++type McpElicitationSubmissionState =
++  | { status: "ready" }
++  | { status: "pending" }
++  | { status: "failed"; message: string };
++
++export interface McpElicitationSubmission {
++  state: McpElicitationSubmissionState;
++  busy: boolean;
++  respond(response: JsonValue): Promise<void>;
++  stopTurn(): Promise<void>;
++  fail(message: string): void;
++  reset(): void;
++}
++
++export function useMcpElicitationSubmission({
++  submit,
++  cancel,
++}: Pick<
++  PluginPendingInteractionProps,
++  "submit" | "cancel"
++>): McpElicitationSubmission {
++  const [state, setState] = useState<McpElicitationSubmissionState>({
++    status: "ready",
++  });
++  const busy = state.status === "pending";
++  return {
++    state,
++    busy,
++    async respond(response) {
++      if (busy) return;
++      setState({ status: "pending" });
++      try {
++        await submit(response);
++      } catch {
++        setState({
++          status: "failed",
++          message: "Could not send this response. Try again or stop the turn.",
++        });
++      }
++    },
++    async stopTurn() {
++      if (busy) return;
++      setState({ status: "pending" });
++      try {
++        await cancel();
++      } catch {
++        setState({
++          status: "failed",
++          message: "Could not stop this turn. Try again.",
++        });
++      }
++    },
++    fail(message) {
++      setState({ status: "failed", message });
++    },
++    reset() {
++      setState({ status: "ready" });
++    },
++  };
++}
++
++export function McpServerHeading({
++  serverName,
++  detail,
++}: {
++  serverName: string;
++  detail: string;
++}) {
++  return (
++    <div className="flex min-w-0 items-center gap-3">
++      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-raised text-muted-foreground">
++        <Icon name="Plug02" aria-hidden className="size-4" />
++      </span>
++      <div className="min-w-0">
++        <p className="truncate text-sm font-medium text-foreground">
++          {serverName}
++        </p>
++        <p className="text-xs text-muted-foreground">{detail}</p>
++      </div>
++    </div>
++  );
++}
++
++export function McpElicitationStatus({
++  submission,
++  stoppable,
++}: {
++  submission: McpElicitationSubmission;
++  stoppable: boolean;
++}) {
++  return (
++    <>
++      {submission.state.status === "failed" ? (
++        <p className="text-sm text-destructive-text" role="alert">
++          {submission.state.message}
++        </p>
++      ) : null}
++      {submission.busy ? (
++        <p className="text-xs text-muted-foreground" role="status">
++          Sending response…
++        </p>
++      ) : null}
++      {stoppable || submission.state.status === "failed" ? (
++        <Button
++          type="button"
++          size="sm"
++          variant="ghost"
++          disabled={submission.busy}
++          onClick={() => void submission.stopTurn()}
++        >
++          Stop turn
++        </Button>
++      ) : null}
++    </>
++  );
++}
++
++function initialDrafts(
++  elicitation: McpElicitation | null,
++): Map<string, McpFormDraftValue> {
++  if (elicitation?.kind !== "form") return new Map();
++  return new Map(
++    elicitation.fields.flatMap((field) =>
++      field.defaultValue === null
++        ? []
++        : [
++            [
++              field.name,
++              typeof field.defaultValue === "number"
++                ? String(field.defaultValue)
++                : field.defaultValue,
++            ] as const,
++          ],
++    ),
++  );
++}
++
++export function McpElicitationForm({
++  interaction,
++  submit,
++  cancel,
++}: PluginPendingInteractionProps) {
++  const navigate = useBbNavigate();
++  const elicitation = useMemo(
++    () => parseMcpElicitation(interaction.payload),
++    [interaction.payload],
++  );
++  const submission = useMcpElicitationSubmission({ submit, cancel });
++  const busy = submission.busy;
++  const [drafts, setDrafts] = useState(() => initialDrafts(elicitation));
++  const [formErrors, setFormErrors] = useState<{
++    fields: Map<string, string>;
++    formError: string | null;
++  }>({ fields: new Map(), formError: null });
++  const [urlOpened, setUrlOpened] = useState(false);
++
++  const respond = (response: McpElicitationResponse) =>
++    void submission.respond(response);
++
++  const submitForm = () => {
++    if (busy || elicitation?.kind !== "form") return;
++    const content = Object.fromEntries(
++      elicitation.fields.flatMap<[string, McpFormDraftValue | number]>(
++        (field) => {
++          const value = drafts.get(field.name);
++          if (value === undefined) return [];
++          if (field.kind === "number" || field.kind === "integer") {
++            if (typeof value === "string" && value.trim() === "") return [];
++            return [[field.name, Number(value)]];
++          }
++          return [[field.name, value]];
++        },
++      ),
++    );
++    const result = validateMcpFormContent(elicitation.fields, content);
++    if (!result.success) {
++      submission.reset();
++      setFormErrors({
++        fields: new Map(Object.entries(result.errors)),
++        formError: result.formError,
++      });
++      return;
++    }
++    setFormErrors({ fields: new Map(), formError: null });
++    respond({ action: "accept", content: result.data });
++  };
++
++  const openRequestedUrl = () => {
++    if (busy || elicitation?.kind !== "url") return;
++    if (!urlOpened) {
++      const failure =
++        "Could not open this link. Try again or decline the request.";
++      try {
++        if (!navigate.openUrl(elicitation.url)) {
++          submission.fail(failure);
++          return;
++        }
++      } catch {
++        submission.fail(failure);
++        return;
++      }
++      setUrlOpened(true);
++    }
++    respond({ action: "accept" });
++  };
++
++  return (
++    <form
++      className="flex min-w-0 flex-col gap-3"
++      aria-busy={busy}
++      noValidate
++      onSubmit={(event) => {
++        event.preventDefault();
++        submitForm();
++      }}
++    >
++      {elicitation ? (
++        <>
++          <McpServerHeading
++            serverName={elicitation.serverName}
++            detail="MCP server"
++          />
++          {elicitation.message !== interaction.title ? (
++            <p className="whitespace-pre-wrap break-words text-sm text-foreground">
++              {elicitation.message}
++            </p>
++          ) : null}
++          {elicitation.kind === "form" ? (
++            <fieldset
++              disabled={busy}
++              aria-label="Form fields"
++              className="min-w-0 space-y-4"
++            >
++              {elicitation.fields.map((field) => (
++                <McpElicitationField
++                  key={field.name}
++                  field={field}
++                  value={drafts.get(field.name)}
++                  error={formErrors.fields.get(field.name)}
++                  disabled={busy}
++                  onChange={(value) => {
++                    setDrafts((current) => {
++                      const next = new Map(current);
++                      if (value === undefined) next.delete(field.name);
++                      else next.set(field.name, value);
++                      return next;
++                    });
++                    setFormErrors((current) => {
++                      const next = new Map(current.fields);
++                      next.delete(field.name);
++                      return { ...current, fields: next };
++                    });
++                  }}
++                />
++              ))}
++              {formErrors.formError ? (
++                <p role="alert" className="text-sm text-destructive-text">
++                  {formErrors.formError}
++                </p>
++              ) : null}
++            </fieldset>
++          ) : elicitation.kind === "url" ? (
++            <div className="space-y-2">
++              <div className="flex min-w-0 items-start gap-2 rounded-md border border-border bg-surface-raised px-2.5 py-2">
++                <Icon
++                  name="Globe"
++                  className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
++                  aria-hidden
++                />
++                <div className="min-w-0 text-xs">
++                  <p className="break-all font-medium text-foreground">
++                    {new URL(elicitation.url).host}
++                  </p>
++                  <p className="break-all text-muted-foreground">
++                    {elicitation.url}
++                  </p>
++                </div>
++              </div>
++              {urlOpened && !busy ? (
++                <UrlLink
++                  href={elicitation.url}
++                  className="text-sm text-primary underline"
++                >
++                  Open link again
++                </UrlLink>
++              ) : null}
++            </div>
++          ) : (
++            <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
++              {elicitation.reason}
++            </p>
++          )}
++          <footer
++            className={`flex flex-wrap items-center justify-between gap-2 ${elicitation.kind === "form" ? "sticky -bottom-3 z-10 -mx-3 -mb-3 border-t border-border-hairline bg-surface-recessed-solid px-3 pb-3 pt-2.5" : "mt-1"}`}
++          >
++            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
++              <Button
++                type="button"
++                size="sm"
++                variant="outline"
++                disabled={busy}
++                onClick={() => respond({ action: "decline" })}
++              >
++                Decline
++              </Button>
++              {elicitation.kind === "form" ? (
++                <Button type="submit" size="sm" disabled={busy}>
++                  {elicitation.fields.length === 0
++                    ? "Accept"
++                    : "Submit response"}
++                </Button>
++              ) : elicitation.kind === "url" ? (
++                <Button
++                  type="button"
++                  size="sm"
++                  disabled={busy}
++                  onClick={openRequestedUrl}
++                >
++                  {urlOpened
++                    ? "Retry response"
++                    : `Open ${new URL(elicitation.url).host}`}
++                  <Icon name="ArrowUpRight" className="size-3" aria-hidden />
++                </Button>
++              ) : null}
++            </div>
++          </footer>
++        </>
++      ) : (
++        <p className="text-sm text-muted-foreground" role="alert">
++          This request could not be displayed.
++        </p>
++      )}
++      <McpElicitationStatus
++        submission={submission}
++        stoppable={elicitation === null}
++      />
++    </form>
++  );
++}
+diff --git a/src/components/ui/motion.ts b/src/components/ui/motion.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..caaa329c5d70bf625acaf06d1182da2f2286fc31
+--- /dev/null
++++ b/src/components/ui/motion.ts
+@@ -0,0 +1,4 @@
++export const CONTROL_HOVER_TRANSITION =
++  "transition-colors duration-150 hover:duration-0";
++
++export const LIST_HOVER_TRANSITION = "transition-none";
+diff --git a/src/components/ui/radio-group.tsx b/src/components/ui/radio-group.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..947ad3cf03569593bad679178ac3b16ae5060f1e
+--- /dev/null
++++ b/src/components/ui/radio-group.tsx
+@@ -0,0 +1,42 @@
++import * as React from "react";
++import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
++
++import { cn } from "../../lib/utils";
++import { Icon } from "./icon";
++
++const RadioGroup = React.forwardRef<
++  React.ElementRef<typeof RadioGroupPrimitive.Root>,
++  React.ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Root>
++>(({ className, ...props }, ref) => {
++  return (
++    <RadioGroupPrimitive.Root
++      className={cn("grid gap-2", className)}
++      {...props}
++      ref={ref}
++    />
++  );
++});
++RadioGroup.displayName = RadioGroupPrimitive.Root.displayName;
++
++const RadioGroupItem = React.forwardRef<
++  React.ElementRef<typeof RadioGroupPrimitive.Item>,
++  React.ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Item>
++>(({ className, ...props }, ref) => {
++  return (
++    <RadioGroupPrimitive.Item
++      ref={ref}
++      className={cn(
++        "aspect-square h-4 w-4 rounded-full border border-primary text-primary shadow focus:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
++        className,
++      )}
++      {...props}
++    >
++      <RadioGroupPrimitive.Indicator className="flex items-center justify-center">
++        <Icon name="Circle" className="h-3.5 w-3.5 fill-primary" />
++      </RadioGroupPrimitive.Indicator>
++    </RadioGroupPrimitive.Item>
++  );
++});
++RadioGroupItem.displayName = RadioGroupPrimitive.Item.displayName;
++
++export { RadioGroup, RadioGroupItem };
 diff --git a/src/delta-translation.ts b/src/delta-translation.ts
-index ae18570d49bf2eadb378f509f6b8e1df19af05f3..0e4ab8603e3ab1c268dd656dd6d954e13ef0237f 100644
+index 765ddeb47bf00f80df78de837584387839b26717..de32531f7fc7791bd6af91252ef2051e70f7f54b 100644
 --- a/src/delta-translation.ts
 +++ b/src/delta-translation.ts
 @@ -1,4 +1,5 @@
@@ -572,7 +1474,7 @@ index ae18570d49bf2eadb378f509f6b8e1df19af05f3..0e4ab8603e3ab1c268dd656dd6d954e1
      state.mirror.responseStarted = false;
      state.continuationBlocked = false;
      state.latestRequestContextTokens = undefined;
-@@ -868,6 +871,16 @@ export function createClaudeDeltaTranslator(
+@@ -869,6 +872,16 @@ export function createClaudeDeltaTranslator(
      state.lastModelFallback = { ...transition, segment: state.mirror.segment };
    }
  
@@ -589,7 +1491,7 @@ index ae18570d49bf2eadb378f509f6b8e1df19af05f3..0e4ab8603e3ab1c268dd656dd6d954e1
    function translateAssistantMessage(
      event: unknown,
      state: ClaudeThreadDialectState,
-@@ -938,6 +951,9 @@ export function createClaudeDeltaTranslator(
+@@ -939,6 +952,9 @@ export function createClaudeDeltaTranslator(
        state.latestProviderCheckpointId = providerCheckpointId;
      }
      if (parentToolCallId === undefined) {
@@ -599,7 +1501,7 @@ index ae18570d49bf2eadb378f509f6b8e1df19af05f3..0e4ab8603e3ab1c268dd656dd6d954e1
        const requestContextTokens = extractClaudeRequestContextTokens(message);
        if (requestContextTokens !== null) {
          state.latestRequestContextTokens = requestContextTokens;
-@@ -1237,23 +1253,14 @@ export function createClaudeDeltaTranslator(
+@@ -1238,23 +1254,14 @@ export function createClaudeDeltaTranslator(
          attach: "open",
        });
      }
@@ -629,7 +1531,7 @@ index ae18570d49bf2eadb378f509f6b8e1df19af05f3..0e4ab8603e3ab1c268dd656dd6d954e1
      }
  
      const pendingHardRateLimitRejection =
-@@ -1518,6 +1525,9 @@ export function createClaudeDeltaTranslator(
+@@ -1519,6 +1526,9 @@ export function createClaudeDeltaTranslator(
      const state = stateFor({ threadId });
      const deltas = releaseHeldSkillOpen(state, undefined);
      if (state.mirror.turnOpen) {
@@ -699,6 +1601,547 @@ index 8e15a6ba93c0c57611e96435d29a85bed8f040de..4ddbde32bff98fe08810892e5bff240a
  
  interface ClaudeSessionRulesArgs {
    permissions: PendingInteractionGrantedPermissionProfile;
+diff --git a/src/lib/utils.ts b/src/lib/utils.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..5863f3f3bf0c7900d69d09d38f264e29199b29cc
+--- /dev/null
++++ b/src/lib/utils.ts
+@@ -0,0 +1,17 @@
++import { type ClassValue, clsx } from "clsx";
++import { twMerge } from "tailwind-merge";
++
++export function cn(...inputs: ClassValue[]) {
++  return twMerge(clsx(inputs));
++}
++
++export function formatHomePathForDisplay(pathValue: string): string {
++  const homePrefix =
++    pathValue.match(/^\/Users\/[^/]+(?=\/|$)/)?.[0] ??
++    pathValue.match(/^\/home\/[^/]+(?=\/|$)/)?.[0] ??
++    pathValue.match(/^\/root(?=\/|$)/)?.[0] ??
++    pathValue.match(/^[A-Za-z]:[\\/]Users[\\/][^\\/]+(?=[\\/]|$)/i)?.[0];
++  return homePrefix === undefined
++    ? pathValue
++    : `~${pathValue.slice(homePrefix.length)}`;
++}
+diff --git a/src/mcp-elicitation-compat.ts b/src/mcp-elicitation-compat.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..5a8eb1a017413a9e9f3bd80e05cdcde020dbb033
+--- /dev/null
++++ b/src/mcp-elicitation-compat.ts
+@@ -0,0 +1,512 @@
++// Vendored from get-bb/bb at 4dcced5e6fdaf64ad5aa792c5131b120bae0dca0.
++// MIT, Copyright (c) 2026 Michael Yong. See LICENSE.
++// Keep frontend validation buildable when the local BB build shim predates SDK 0.6.214.
++import { z } from "zod";
++
++const stringFormatSchema = z.enum(["email", "uri", "date", "date-time"]);
++const optionSchema = z.strictObject({ value: z.string(), label: z.string() });
++const fieldBase = {
++  name: z.string().refine((name) => name !== "__proto__", {
++    message: 'The field name "__proto__" is not supported.',
++  }),
++  title: z.string(),
++  description: z.string().nullable(),
++  required: z.boolean(),
++};
++
++export const mcpFormFieldSchema = z.discriminatedUnion("kind", [
++  z.strictObject({
++    ...fieldBase,
++    kind: z.literal("string"),
++    defaultValue: z.string().nullable(),
++    minLength: z.number().int().nonnegative().nullable(),
++    maxLength: z.number().int().nonnegative().nullable(),
++    format: stringFormatSchema.nullable(),
++  }),
++  z.strictObject({
++    ...fieldBase,
++    kind: z.enum(["number", "integer"]),
++    defaultValue: z.number().nullable(),
++    minimum: z.number().nullable(),
++    maximum: z.number().nullable(),
++  }),
++  z.strictObject({
++    ...fieldBase,
++    kind: z.literal("boolean"),
++    defaultValue: z.boolean().nullable(),
++  }),
++  z.strictObject({
++    ...fieldBase,
++    kind: z.literal("enum"),
++    options: z.array(optionSchema).min(1),
++    defaultValue: z.string().nullable(),
++  }),
++  z.strictObject({
++    ...fieldBase,
++    kind: z.literal("multi_enum"),
++    options: z.array(optionSchema).min(1),
++    defaultValue: z.array(z.string()).nullable(),
++    minItems: z.number().int().nonnegative().nullable(),
++    maxItems: z.number().int().nonnegative().nullable(),
++  }),
++]);
++export type McpFormField = z.infer<typeof mcpFormFieldSchema>;
++
++const safeDictionarySchema = z
++  .unknown()
++  .refine(
++    (value) =>
++      value === null ||
++      typeof value !== "object" ||
++      !Object.hasOwn(value, "__proto__"),
++    { message: 'The field name "__proto__" is not supported.' },
++  );
++
++export const mcpFormContentSchema = safeDictionarySchema.pipe(
++  z.record(
++    z.string(),
++    z.union([z.string(), z.number(), z.boolean(), z.array(z.string())]),
++  ),
++);
++export type McpFormContent = z.infer<typeof mcpFormContentSchema>;
++
++const nativeBase = {
++  title: z.string().optional(),
++  description: z.string().optional(),
++};
++const nativeOptionSchema = z.strictObject({
++  const: z.string(),
++  title: z.string(),
++});
++const nativeOptionsSchema = z.array(nativeOptionSchema).min(1);
++const nativeEnumSchema = z.array(z.string()).min(1);
++const nativeFieldSchema = z.union([
++  z.strictObject({
++    ...nativeBase,
++    type: z.literal("string"),
++    enum: nativeEnumSchema,
++    enumNames: z.array(z.string()).optional(),
++    default: z.string().optional(),
++  }),
++  z.strictObject({
++    ...nativeBase,
++    type: z.literal("string"),
++    oneOf: nativeOptionsSchema,
++    default: z.string().optional(),
++  }),
++  z.strictObject({
++    ...nativeBase,
++    type: z.literal("string"),
++    minLength: z.number().int().nonnegative().optional(),
++    maxLength: z.number().int().nonnegative().optional(),
++    format: stringFormatSchema.optional(),
++    default: z.string().optional(),
++  }),
++  z.strictObject({
++    ...nativeBase,
++    type: z.enum(["number", "integer"]),
++    minimum: z.number().optional(),
++    maximum: z.number().optional(),
++    default: z.number().optional(),
++  }),
++  z.strictObject({
++    ...nativeBase,
++    type: z.literal("boolean"),
++    default: z.boolean().optional(),
++  }),
++  z.strictObject({
++    ...nativeBase,
++    type: z.literal("array"),
++    minItems: z.number().int().nonnegative().optional(),
++    maxItems: z.number().int().nonnegative().optional(),
++    items: z.union([
++      z.strictObject({ type: z.literal("string"), enum: nativeEnumSchema }),
++      z.strictObject({ anyOf: nativeOptionsSchema }),
++    ]),
++    default: z.array(z.string()).optional(),
++  }),
++]);
++const nativeFormSchema = z.strictObject({
++  $schema: z.string().optional(),
++  type: z.literal("object"),
++  properties: safeDictionarySchema.pipe(
++    z.record(z.string(), nativeFieldSchema),
++  ),
++  required: z.array(z.string()).optional(),
++});
++
++function validateFieldValue(
++  field: McpFormField,
++  value: McpFormContent[string],
++): string | null {
++  switch (field.kind) {
++    case "string": {
++      if (typeof value !== "string") return "Enter a text value.";
++      const length = [...value].length;
++      if (field.minLength !== null && length < field.minLength) {
++        return `Enter at least ${field.minLength} characters.`;
++      }
++      if (field.maxLength !== null && length > field.maxLength) {
++        return `Enter at most ${field.maxLength} characters.`;
++      }
++      if (field.format !== null) {
++        const formats = {
++          email: z.email(),
++          uri: z.url(),
++          date: z.iso.date(),
++          "date-time": z.iso.datetime({ offset: true }),
++        };
++        if (!formats[field.format].safeParse(value).success) {
++          return `Enter a valid ${field.format} value.`;
++        }
++      }
++      return null;
++    }
++    case "number":
++    case "integer":
++      if (typeof value !== "number" || !Number.isFinite(value)) {
++        return "Enter a finite number.";
++      }
++      if (field.kind === "integer" && !Number.isInteger(value))
++        return "Enter a whole number.";
++      if (field.minimum !== null && value < field.minimum)
++        return `Enter a value of at least ${field.minimum}.`;
++      if (field.maximum !== null && value > field.maximum)
++        return `Enter a value of at most ${field.maximum}.`;
++      return null;
++    case "boolean":
++      return typeof value === "boolean" ? null : "Choose Yes or No.";
++    case "enum":
++      return typeof value === "string" &&
++        field.options.some((option) => option.value === value)
++        ? null
++        : "Choose one of the offered options.";
++    case "multi_enum":
++      if (
++        !Array.isArray(value) ||
++        value.some(
++          (entry) => !field.options.some((option) => option.value === entry),
++        )
++      ) {
++        return "Choose from the offered options.";
++      }
++      if (new Set(value).size !== value.length)
++        return "Choose each option only once.";
++      if (field.minItems !== null && value.length < field.minItems)
++        return `Choose at least ${field.minItems} options.`;
++      if (field.maxItems !== null && value.length > field.maxItems)
++        return `Choose at most ${field.maxItems} options.`;
++      return null;
++  }
++}
++
++export type McpFormValidation =
++  | { success: true; data: McpFormContent }
++  | {
++      success: false;
++      errors: Record<string, string>;
++      formError: string | null;
++    };
++
++export function validateMcpFormContent(
++  fields: readonly McpFormField[],
++  content: unknown,
++): McpFormValidation {
++  const parsed = mcpFormContentSchema.safeParse(content);
++  if (!parsed.success) {
++    const issues = parsed.error.issues;
++    const fieldErrors = issues.flatMap((issue) =>
++      typeof issue.path[0] === "string" &&
++      fields.some((field) => field.name === issue.path[0])
++        ? [[issue.path[0], issue.message]]
++        : [],
++    );
++    return {
++      success: false,
++      errors: Object.fromEntries(fieldErrors),
++      formError:
++        fieldErrors.length === issues.length
++          ? null
++          : "Form values must contain only the requested fields and supported values.",
++    };
++  }
++  const errors = new Map<string, string>();
++  const names = new Set(fields.map((field) => field.name));
++  const formError = Object.keys(parsed.data).some((name) => !names.has(name))
++    ? "The response contains fields that were not requested."
++    : null;
++  for (const field of fields) {
++    if (!Object.hasOwn(parsed.data, field.name)) {
++      if (field.required) errors.set(field.name, "This field is required.");
++      continue;
++    }
++    const error = validateFieldValue(field, parsed.data[field.name]);
++    if (error !== null) errors.set(field.name, error);
++  }
++  return errors.size === 0 && formError === null
++    ? { success: true, data: parsed.data }
++    : { success: false, errors: Object.fromEntries(errors), formError };
++}
++
++export function normalizeMcpForm(schema: unknown): McpFormField[] {
++  const parsed = nativeFormSchema.parse(schema);
++  const required = new Set(parsed.required ?? []);
++  for (const name of required) {
++    if (!Object.hasOwn(parsed.properties, name))
++      throw new Error(`Required field "${name}" is not declared.`);
++  }
++  const fields = Object.entries(parsed.properties).map(
++    ([name, field]): McpFormField => {
++      const base = {
++        name,
++        title: field.title ?? (name || "Value"),
++        description: field.description ?? null,
++        required: required.has(name),
++      };
++      if (field.type === "string") {
++        if ("enum" in field) {
++          if (
++            field.enumNames !== undefined &&
++            field.enumNames.length !== field.enum.length
++          )
++            throw new Error(
++              `Option labels for "${name}" do not match its values.`,
++            );
++          return {
++            ...base,
++            kind: "enum",
++            options: field.enum.map((value, index) => ({
++              value,
++              label: field.enumNames?.[index] ?? value,
++            })),
++            defaultValue: field.default ?? null,
++          };
++        }
++        if ("oneOf" in field) {
++          return {
++            ...base,
++            kind: "enum",
++            options: field.oneOf.map((option) => ({
++              value: option.const,
++              label: option.title,
++            })),
++            defaultValue: field.default ?? null,
++          };
++        }
++        return {
++          ...base,
++          kind: "string",
++          defaultValue: field.default ?? null,
++          minLength: field.minLength ?? null,
++          maxLength: field.maxLength ?? null,
++          format: field.format ?? null,
++        };
++      }
++      if (field.type === "array") {
++        return {
++          ...base,
++          kind: "multi_enum",
++          options:
++            "enum" in field.items
++              ? field.items.enum.map((value) => ({ value, label: value }))
++              : field.items.anyOf.map((option) => ({
++                  value: option.const,
++                  label: option.title,
++                })),
++          defaultValue: field.default ?? null,
++          minItems: field.minItems ?? null,
++          maxItems: field.maxItems ?? null,
++        };
++      }
++      if (field.type === "boolean")
++        return {
++          ...base,
++          kind: "boolean",
++          defaultValue: field.default ?? null,
++        };
++      return {
++        ...base,
++        kind: field.type,
++        defaultValue: field.default ?? null,
++        minimum: field.minimum ?? null,
++        maximum: field.maximum ?? null,
++      };
++    },
++  );
++  for (const field of fields) {
++    const bounds =
++      field.kind === "string"
++        ? [field.minLength, field.maxLength]
++        : field.kind === "number" || field.kind === "integer"
++          ? [field.minimum, field.maximum]
++          : field.kind === "multi_enum"
++            ? [field.minItems, field.maxItems]
++            : null;
++    if (
++      bounds !== null &&
++      bounds[0] !== null &&
++      bounds[1] !== null &&
++      bounds[0] > bounds[1]
++    )
++      throw new Error(`Bounds for "${field.name}" are reversed.`);
++    if (
++      (field.kind === "enum" || field.kind === "multi_enum") &&
++      new Set(field.options.map((option) => option.value)).size !==
++        field.options.length
++    )
++      throw new Error(`Options for "${field.name}" contain duplicate values.`);
++    if (
++      field.kind === "multi_enum" &&
++      field.minItems !== null &&
++      field.minItems > field.options.length
++    )
++      throw new Error(
++        `Minimum selections for "${field.name}" exceed its options.`,
++      );
++    if (field.defaultValue !== null) {
++      const error = validateFieldValue(field, field.defaultValue);
++      if (error !== null)
++        throw new Error(`Invalid default for "${field.name}": ${error}`);
++    }
++  }
++  return fields;
++}
++
++const httpUrlSchema = z.url({ protocol: /^https?$/ });
++const elicitationBase = {
++  serverName: z.string().min(1),
++  message: z.string().trim().min(1),
++};
++
++export const mcpElicitationSchema = z.discriminatedUnion("kind", [
++  z.strictObject({
++    ...elicitationBase,
++    kind: z.literal("form"),
++    fields: z.array(mcpFormFieldSchema),
++  }),
++  z.strictObject({
++    ...elicitationBase,
++    kind: z.literal("url"),
++    url: httpUrlSchema,
++    elicitationId: z.string().min(1),
++  }),
++  z.strictObject({
++    ...elicitationBase,
++    kind: z.literal("unsupported"),
++    nativeMode: z.string(),
++    reason: z.string(),
++  }),
++]);
++export type McpElicitation = z.infer<typeof mcpElicitationSchema>;
++
++export const mcpElicitationResponseSchema = z.union([
++  z.strictObject({
++    action: z.literal("accept"),
++    content: mcpFormContentSchema,
++  }),
++  z.strictObject({ action: z.literal("accept") }),
++  z.strictObject({ action: z.literal("decline") }),
++  z.strictObject({ action: z.literal("cancel") }),
++]);
++export type McpElicitationResponse = z.infer<
++  typeof mcpElicitationResponseSchema
++>;
++
++export interface McpElicitationRequest {
++  serverName: string;
++  message: string;
++  mode: string;
++  requestedSchema?: unknown;
++  url?: unknown;
++  elicitationId?: unknown;
++}
++
++export type McpElicitationResult =
++  | { action: "accept"; content: McpFormContent | null }
++  | { action: "decline" | "cancel" };
++
++export function normalizeMcpElicitation(
++  request: McpElicitationRequest,
++): McpElicitation {
++  const base = {
++    serverName: request.serverName,
++    message:
++      request.message.trim() === ""
++        ? `${request.serverName} is asking for a response.`
++        : request.message,
++  };
++  try {
++    if (request.mode === "form") {
++      return {
++        ...base,
++        kind: "form",
++        fields: normalizeMcpForm(request.requestedSchema),
++      };
++    }
++    if (request.mode === "url") {
++      return {
++        ...base,
++        kind: "url",
++        url: httpUrlSchema.parse(request.url),
++        elicitationId: z.string().min(1).parse(request.elicitationId),
++      };
++    }
++    throw new Error(`Elicitation mode "${request.mode}" is not supported.`);
++  } catch (error) {
++    return {
++      ...base,
++      kind: "unsupported",
++      nativeMode: request.mode,
++      reason:
++        error instanceof z.ZodError
++          ? request.mode === "url"
++            ? "This link is not a valid HTTP or HTTPS URL, or its request identifier is missing."
++            : "This form uses fields or constraints BB cannot display."
++          : error instanceof Error
++            ? error.message
++            : "The requested elicitation cannot be represented.",
++    };
++  }
++}
++
++export function buildMcpElicitationResult(
++  elicitation: McpElicitation,
++  response: McpElicitationResponse,
++): McpElicitationResult {
++  if (response.action !== "accept") return { action: response.action };
++  switch (elicitation.kind) {
++    case "form": {
++      if (!("content" in response))
++        throw new Error("Form acceptance requires the requested form values.");
++      const parsed = validateMcpFormContent(
++        elicitation.fields,
++        response.content,
++      );
++      if (!parsed.success)
++        throw new Error(
++          [
++            parsed.formError,
++            ...Object.entries(parsed.errors).map(
++              ([name, message]) => `${name}: ${message}`,
++            ),
++          ]
++            .filter((message) => message !== null)
++            .join(" "),
++        );
++      return { action: "accept", content: parsed.data };
++    }
++    case "url":
++      if ("content" in response)
++        throw new Error("URL acceptance does not include form values.");
++      return { action: "accept", content: null };
++    case "unsupported":
++      throw new Error(
++        "Unsupported elicitations can only be declined or cancelled.",
++      );
++  }
++}
++
++export function parseMcpElicitation(value: unknown): McpElicitation | null {
++  const parsed = mcpElicitationSchema.safeParse(value);
++  return parsed.success ? parsed.data : null;
++}
 diff --git a/src/model-list.ts b/src/model-list.ts
 index d879dbc968b9b53ca967cafabdf27a5ef1aeecdc..46bebc44bf665b0febc6f4da309dcd434f405106 100644
 --- a/src/model-list.ts
@@ -1129,12 +2572,12 @@ index 1b9145c6f06d751a9fe851b9b8aa6e9d286a2891..fac625071db0faac1076137a60ea2de1
  }
 diff --git a/src/utf16.ts b/src/utf16.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..bbce3d06fc73e691283527f0f9dccfa1d6493601
+index 0000000000000000000000000000000000000000..56aac2e932f44e52922ebbf28e37811b821d8617
 --- /dev/null
 +++ b/src/utf16.ts
 @@ -0,0 +1,19 @@
 +// Backported from get-bb/bb at d9bcc98cac2b924e4c667e435d721a602e63e4c4.
-+// Keep SDK 0.6.104 standalone compatibility until these helpers are published.
++// Retained from the SDK 0.6.104 standalone adaptation with its regression coverage.
 +function isHighSurrogateAt(value: string, index: number): boolean {
 +  const code = value.charCodeAt(index);
 +  return code >= 0xd800 && code <= 0xdbff;

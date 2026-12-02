@@ -14,20 +14,20 @@ instructions to reproduce and verify them.
 
 The package version follows
 `<upstream-provider-version>-telemetry.<revision>+upstream.<short-sha>`.
-The current version is `0.1.0-telemetry.17+upstream.f7c4bde`:
+The current version is `0.1.0-telemetry.18+upstream.4dcced5`:
 
 - `0.1.0` is the upstream BB provider package version, not the Claude Code CLI
   or Agent SDK version.
-- `telemetry.17` is this fork's release revision. Increment it for every release,
+- `telemetry.18` is this fork's release revision. Increment it for every release,
   including local fixes and upstream imports, even if upstream stays at `0.1.0`.
-- `upstream.f7c4bde` identifies the latest fully imported upstream baseline.
+- `upstream.4dcced5` identifies the latest fully imported upstream baseline.
   Use the first seven characters of its commit SHA; keep the full SHA and
   import date below and in the comparison-patch generator.
 
 This is valid SemVer. Build metadata after `+` does not affect version ordering;
 `telemetry.<revision>` determines the order of fork releases for the same base.
 A local fix after this release would be
-`0.1.0-telemetry.18+upstream.f7c4bde`. A later upstream import would increment the
+`0.1.0-telemetry.19+upstream.4dcced5`. A later upstream import would increment the
 revision again and replace the SHA with the newly imported baseline.
 
 ## Imported upstream fixes
@@ -522,3 +522,93 @@ Provider identity, request telemetry, cache-write lifetime breakdown, per-thread
 TTL selection and tooltips, standalone packaging, and extra regressions are
 preserved. No live requests, plugin reload, automation creation, worker agents,
 or push were performed.
+
+## MCP, fork, usage, and context sync, 2026-12-02
+
+Imported all six provider commits after `f7c4bde`, oldest first, through
+[`4dcced5`](https://github.com/get-bb/bb/commit/4dcced5e6fdaf64ad5aa792c5131b120bae0dca0):
+
+- [`789f214`](https://github.com/get-bb/bb/commit/789f21409cbeef613bb3026e0bced6f6b4d14d0e)
+  (2026-11-30), "Preserve Claude model usage when canonical limits are unavailable (#8307)":
+  validate alternate model-scoped usage when canonical limits contain no model
+  windows, preserving canonical precedence and malformed-row tolerance.
+- [`ce4dbb8`](https://github.com/get-bb/bb/commit/ce4dbb8747ca8fddc8beded17ccbbb087b7f213b)
+  (2026-11-30), "Claude Code: link injected skills with junctions on Windows (#7662)":
+  use directory junctions at both injected-skill link sites, avoiding Windows
+  symlink privileges; Node ignores the link type on other platforms.
+- [`a50ee95`](https://github.com/get-bb/bb/commit/a50ee951f0413f8a02c7ca5fa9028c860e7e6dc1)
+  (2026-12-01), "Keep forked Claude sessions from restoring the source session's scheduled tasks (#8289)":
+  stream the saved transcript's fork boundary and retain
+  `CLAUDE_CODE_RESUME_SOURCE_ALIVE` across resume and environment rebuilds.
+  The fork's own later scheduled tasks remain eligible for restoration.
+- [`946ba18`](https://github.com/get-bb/bb/commit/946ba1822a7a4022b9d0246469bd632a5a1d6196)
+  (2026-12-01), "Show a notice when an MCP server needs sign-in again (#8336)":
+  warn once per server needing authentication, ignore claude.ai servers, clear
+  deduplication on connection, and check pending servers once after the turn.
+- [`5be1d10`](https://github.com/get-bb/bb/commit/5be1d1053597b819de307e317d26bb8da0ba781d)
+  (2026-12-01), "Keep the context breakdown and ring during a running turn (#8288)":
+  preserve context usage on resume and resident-session replacement, avoid an
+  unknown-usage delta from stale probes, and clear request size on compaction.
+- [`4dcced5`](https://github.com/get-bb/bb/commit/4dcced5e6fdaf64ad5aa792c5131b120bae0dca0)
+  (2026-12-01), "Show Claude Code MCP elicitations with Codex's MCP form card (#8287)":
+  forward SDK elicitation callbacks into form, URL, or unsupported-schema cards;
+  validate typed answers, withdraw cancelled cards, and warn on failed answers.
+  The standalone payload kind is `claude-code-telemetry/mcp-elicitation`.
+
+The initial checkout was clean at dispatched HEAD
+`1664b0af67d2616acd367d0b8898d3e81b62e4b0`, with the expected imported baseline.
+GitHub history pinned to the target contains exactly these six provider commits;
+compare confirms the old baseline is its ancestor. Every provider file from
+all seven exact archives was compared, and each changed-file set matches the
+corresponding GitHub commit. Ordered patches were adapted around fork imports,
+the existing app entry, skill documentation, and standalone configuration;
+no existing fork file was replaced wholesale. All provider regressions are
+included alongside the fork's extra coverage.
+
+The upstream package remains `0.1.0`. The fork revision increments once from
+17 to `0.1.0-telemetry.18+upstream.4dcced5`. The full imported baseline is
+`4dcced5e6fdaf64ad5aa792c5131b120bae0dca0`; its 103 provider files have generator
+`digest()` SHA-256
+`b5540ef3821e3de35f9107d6d2294f924de62a931917bd64e851d752fc826263`.
+The runtime comparison now includes production TSX, including the app and card.
+
+### SDK, host, and standalone packaging
+
+Plugin SDK 0.6.214 is published and deliberately replaces the old 0.6.104 pin.
+The manifest's `bbPluginSdk` floor is now `>=0.6.214`, matching upstream's
+elicitation requirement. No `bb plugin types` repinning was performed. Claude
+Agent SDK 0.3.318 already supplies all required APIs and the fork-boundary
+behavior; its dependency range is unchanged. The fork-boundary variable is an
+undocumented Claude CLI behavior, as in upstream; the short-lived context probe
+is still outside that scheduled-task regression's scope.
+
+The MCP form and its transitive UI sources are vendored from the exact target's
+registry JSON into `src/components/` and `src/lib/`, with MIT attribution.
+Non-portal Radix packages are runtime dependencies; React, host-shimmed utilities,
+and test/type packages are development dependencies. No `@bb/*` workspace
+package or monorepo alias is required. `app.tsx` registers both the MCP card and
+existing TTL tooltip content script. The pure Zod elicitation helper module and
+its 36 SDK regressions are copied from the exact target into local compatibility
+files. The card imports its parser/validator locally because the installed
+BB 0.50.1 build shim (SDK 0.6.157) lacks those two frontend exports. Backend
+normalization uses public SDK 0.6.214 exports. This build adaptation does not
+lower the declared minimum host SDK or claim old-host runtime compatibility.
+Earlier helper backports and their tests remain in place.
+
+The installed host is below the new SDK floor and was neither upgraded nor
+reloaded. A compatible updated host is required to install/run this release.
+MCP sign-in warning metadata/grouping requires #8336's runtime, projection,
+thread-view, and host-daemon protocol >=286. Retaining context breakdowns across
+estimates and the CLI's measured-total display require #8288's BB thread-view
+and CLI changes. The provider-side context fixes are fully imported, but this
+standalone package cannot supply those host/UI changes. MCP cards require
+#8287's SDK/app support; that commit introduces no additional daemon wire change.
+Earlier host requirements documented above remain historical constraints.
+
+The lockfile also updates `@hono/node-server`, `cross-spawn`, and `ws` within
+existing dependency ranges after npm reported three transitive advisories;
+`npm audit` then reports zero vulnerabilities. Provider identity, request
+telemetry, cache-write lifetime breakdown, per-thread TTL and tooltips,
+standalone packaging, and extra regression coverage are preserved.
+No live Claude requests, plugin reload, host update, automation creation,
+worker agents, or push were performed.

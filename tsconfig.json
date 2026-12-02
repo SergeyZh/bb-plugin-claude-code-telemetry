@@ -12,11 +12,17 @@
     "skipLibCheck": true,
     "types": [
       "node"
-    ]
+    ],
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ]
+    }
   },
   "include": [
     "server.ts",
-    "app.ts",
+    "app.tsx",
     "src",
     "vitest.config.ts"
   ]

@@ -10,8 +10,8 @@ import tempfile
 import urllib.request
 
 
-UPSTREAM_COMMIT = "f7c4bde6d0fd60dae653bb5323535c3b749bfced"
-UPSTREAM_SOURCE_SHA256 = "f80d8ce74b25e55dbf885d7841ef158110215c3e7bee907217424cb453df6d4c"
+UPSTREAM_COMMIT = "4dcced5e6fdaf64ad5aa792c5131b120bae0dca0"
+UPSTREAM_SOURCE_SHA256 = "b5540ef3821e3de35f9107d6d2294f924de62a931917bd64e851d752fc826263"
 ROOT = Path(__file__).resolve().parents[1]
 GIT = ["git", "-c", "core.autocrlf=false", "-c", "core.filemode=false"]
 
@@ -78,7 +78,7 @@ def write_files(directory, files):
 
 
 def production_file(name):
-    return (name in {"server.ts", "app.ts"} or name.startswith("src/")) and name.endswith(".ts") and not name.endswith(".test.ts") and not name.endswith("delta-test-harness.ts")
+    return (name in {"server.ts", "app.ts", "app.tsx"} or name.startswith("src/")) and name.endswith((".ts", ".tsx")) and not name.endswith((".test.ts", ".test.tsx")) and not name.endswith("delta-test-harness.ts")
 
 
 def generate(upstream, fork, temporary):

@@ -5,7 +5,7 @@ provider and uses the same native login and CLI.
 ## Differences from the built-in provider
 
 Compared with the original provider at
-[f7c4bde (2026-11-25)](https://github.com/get-bb/bb/tree/f7c4bde6d0fd60dae653bb5323535c3b749bfced/plugins/provider-claude-code):
+[4dcced5 (2026-12-01)](https://github.com/get-bb/bb/tree/4dcced5e6fdaf64ad5aa792c5131b120bae0dca0/plugins/provider-claude-code):
 
 - Usage is reported for observed main-agent requests, with message-ID
   deduplication, instead of only a final turn aggregate. Unobserved usage is
@@ -49,7 +49,7 @@ Compared with the original provider at
 
 ## Requirements
 
-BB 0.48.1 or newer, a compatible Plugin SDK, Claude Code, and a working Claude
+BB 0.48.1 or newer with Plugin SDK >=0.6.214, Claude Code, and a working Claude
 account or API access. TTL selection requires Claude Code 2.1.242 or later.
 Displaying imported Bash descriptions needs BB support for SDK 0.6.117's
 description field; BB 0.48.1 / SDK 0.6.104 ignores it. Claude usage remains
@@ -59,11 +59,26 @@ Withdrawn approval cards require a BB host with the upstream #7797 runtime,
 daemon, server, and projection changes (host-daemon protocol 269 or newer).
 Contributed environment variables on health, installation, and command-list
 requests require the upstream #7722 host changes (protocol 270 or newer).
-Older hosts remain accepted, but cannot provide those host-side behaviors.
-The provider bundles the needed helper backports and retains SDK 0.6.104.
+The provider retains the earlier helper backports, but this release pins SDK
+0.6.214 and requires a host satisfying that SDK floor.
 
 Image reads include the upstream #8081 provider fix: successful absolute
 image-path reads settle once as `imageView`; failed and text-only reads remain
 `fileRead`. SDK 0.6.104 already supports these events. Consistent default titles
 and Eye icons for unlabelled image views require the matching BB thread-view
 update. See [image-read compatibility notes](UPSTREAM.md#image-read-preview-sync-2026-11-25).
+
+## MCP, fork, usage, and context sync
+
+The 2026-12-02 import adds model-scoped usage fallback, Windows skill junctions,
+fork-time task restoration boundaries, MCP reauthentication notices, retained
+context usage on resume, and MCP elicitation cards. The card uses the fork's
+`claude-code-telemetry/mcp-elicitation` namespace and preserves TTL tooltips.
+
+Plugin SDK 0.6.214 is now pinned and declared as the minimum host SDK. The
+installed BB 0.50.1 uses SDK 0.6.157 and does not satisfy this release's floor;
+building locally succeeds, but installing or running it requires a host update.
+MCP sign-in warning grouping requires #8336 and host-daemon protocol >=286.
+Keeping the context breakdown during estimates needs #8288's BB thread-view
+changes. The provider alone cannot add either host behavior. See the
+[full import notes](UPSTREAM.md#mcp-fork-usage-and-context-sync-2026-12-02).
