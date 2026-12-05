@@ -3,7 +3,7 @@
 A standalone fork of BB's Claude Code provider, installed alongside it.
 
 - Plugin and provider ID: `claude-code-telemetry`
-- Version: `0.1.0-telemetry.18+upstream.4dcced5` (see [versioning](UPSTREAM.md#versioning))
+- Version: `0.1.0-telemetry.19+upstream.90e46f7` (see [versioning](UPSTREAM.md#versioning))
 - Picker name: **Claude Code Telemetry**
 - Original provider: `claude-code`, unchanged
 
@@ -18,7 +18,7 @@ as the built-in provider. It adds a separate picker entry and plugin settings;
 existing threads keep their provider, and the built-in provider stays available.
 
 This comparison is against the original provider at
-[`4dcced5` (2026-12-01)](https://github.com/get-bb/bb/tree/4dcced5e6fdaf64ad5aa792c5131b120bae0dca0/plugins/provider-claude-code),
+[`90e46f7` (2026-12-05)](https://github.com/get-bb/bb/tree/90e46f784fa524e2f5215c8c865bbf67521e81c6/plugins/provider-claude-code),
 the latest upstream provider revision imported into this fork.
 
 | Capability | Original provider at this revision | Claude Code Telemetry |
@@ -53,6 +53,13 @@ to verify they are current. Generation applies both patches to disposable
 upstream copies and verifies that the resulting source files match this fork.
 
 ## Limitations and compatibility
+
+The latest import includes noise classification, authenticated usage errors,
+custom model-catalog headers, and Agent SDK 0.3.337. Remote pooled Claude
+requests also require the matching Account Pooler #8748 update to contribute
+the dedicated token header. The SDK pin and host SDK floor remain 0.6.214;
+the unpublished SDK 0.6.226 test sandbox helper is vendored locally. See
+[latest import notes](UPSTREAM.md#events-usage-pool-headers-and-dependency-sync-2026-12-05).
 
 The imported blocking-notice fix works with the existing host APIs. The new
 HTTP error brand is backported while preserving legacy 404 handling. Upstream

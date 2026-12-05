@@ -792,3 +792,69 @@ No live Claude requests, live browser/card rendering, Windows junction check,
 plugin reload, host update, automation creation, worker agents, or push occurred.
 The opt-in live test remained disabled. The local integration commit uses
 per-command disabled signing without changing persistent Git settings.
+
+## Events, usage, pool headers, and dependency sync, 2026-12-05
+
+Before editing, the checkout was clean at dispatched HEAD
+`c6dc562eb8a82813ca6eef487453e476fe645812`, and `UPSTREAM_COMMIT` matched
+`4dcced5e6fdaf64ad5aa792c5131b120bae0dca0`. GitHub history pinned to target
+`90e46f784fa524e2f5215c8c865bbf67521e81c6` confirms all seven dispatched
+provider commits in order; compare confirms baseline ancestry. Every provider
+file from all eight exact archives was compared, and each changed-file set
+matches its commit's provider file list. All provider changes are imported;
+@types/react ^19.3.3 was already present. The target package version is 0.1.0;
+revision increases once from 18 to `0.1.0-telemetry.19+upstream.90e46f7`.
+Both root lockfile versions, baseline links and the exact source checksum
+are updated (103 target files; see UPSTREAM.md).
+
+The first full suite passed 598 tests and failed two newly introduced checks:
+the public-import scanner needed the public SDK testing entrypoint for the
+new fixture, and that fixture exposed a missing better-sqlite3 native binding.
+After adding that exact allowlist entry and running
+`npm rebuild better-sqlite3 --ignore-scripts=false`, the full suite passed.
+No test or assertion was skipped to bypass either failure.
+
+Final automated checks:
+
+- `npm run typecheck`: passed with deliberate Plugin SDK 0.6.214 pin.
+- `npm test`: 600 passed, 1 opt-in live SDK test skipped (42 files passed,
+  1 skipped). Includes noise classification/translation, signed-out and
+  authenticated-without-usage accounts, remote pool custom headers, upgraded
+  SDK fixtures, all ten vendored sandbox helper tests, and all fork coverage.
+  The helper's nested real-Vitest fixture proves undisposed fake-host storage
+  remains without setup and is removed with setup. Test temp env and the
+  sandbox's empty global Git config are restored at teardown.
+- `npm run lint:type-aware`: passed, including typecheck.
+- `npm run build`: passed for server, host and frontend on BB 0.51.0. The
+  informational warning reports plugin SDK 0.6.214 versus build-host SDK
+  0.6.216; no automatic dependency repinning occurred. All three artifact
+  metadata files retain ID `claude-code-telemetry` and the new version,
+  matching package.json and both root lockfile versions.
+- `npm install`: resolved Agent SDK 0.3.337, Anthropic SDK 1.17.0, cron-parser
+  5.10.7 and hono 4.13.23; its audit reports zero vulnerabilities.
+- Both comparison patches regenerated against the exact target archive.
+  Generator `--check` verifies freshness, application and every resulting file.
+- Working-tree and staged `git diff --check`: passed.
+
+npm returned 404 for Plugin SDK 0.6.226, which adds the new Vitest global
+setup entrypoint. The exact upstream helper is vendored locally with its
+regressions and fixture; runtime SDK pin and host floor remain 0.6.214.
+The pinned SDK's fake-host lazy allocation optimization is not backported;
+the sandbox still removes its leaked storage. Agent SDK 0.3.337 requires no
+new provider host API; the provider uses in-process MCP servers, array hooks,
+explicit sandbox Bash auto-allow and awaits permission updates without using
+the changed return value. Anthropic SDK 1.17.0 is a development type dependency;
+provider source and Agent SDK runtime modules do not import it. Older CLI
+live behavior and Agent SDK's changed auto-mode failure/replay behavior were
+not separately exercised. Existing BB host/UI limitations remain documented.
+
+Remote Account Pooler authentication also requires #8748's matching external
+plugin update to contribute the dedicated custom header and isolate it in
+nested pools. The provider-side catalog forwarding is fully imported and
+covered by a local HTTP server regression. This standalone plugin cannot
+supply Account Pooler routing credentials or its server behavior.
+
+No live Claude requests, live remote pool session, live browser/card checks,
+plugin reload, host update, automation creation, worker agents, or push occurred.
+The opt-in live SDK test remained disabled. The local integration commit uses
+per-command disabled signing without changing persistent Git settings.

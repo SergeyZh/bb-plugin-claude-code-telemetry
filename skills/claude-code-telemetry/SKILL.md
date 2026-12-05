@@ -75,7 +75,8 @@ selection does not fabricate observed TTL or write-lifetime telemetry.
   hosts ignore the description field; command execution is unaffected.
 - bb passes only `BB_CLAUDE_CODE_EXECUTABLE` and `CLAUDE_CODE_OAUTH_TOKEN` to
   the CLI. Mint the token with `claude setup-token` for machines with no
-  interactive login.
+  interactive login. That token cannot read plan usage, so Provider usage
+  shows a usage error for Claude Code on that machine instead of its limits.
 - Claude Code's own slash commands, including bundled skills such as
   `/simplify` and `/code-review`, appear in the composer's `/` menu,
   `bb project commands`, and `bb thread commands`. The provider reads them from

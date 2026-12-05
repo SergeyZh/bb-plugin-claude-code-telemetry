@@ -14,20 +14,20 @@ instructions to reproduce and verify them.
 
 The package version follows
 `<upstream-provider-version>-telemetry.<revision>+upstream.<short-sha>`.
-The current version is `0.1.0-telemetry.18+upstream.4dcced5`:
+The current version is `0.1.0-telemetry.19+upstream.90e46f7`:
 
 - `0.1.0` is the upstream BB provider package version, not the Claude Code CLI
   or Agent SDK version.
-- `telemetry.18` is this fork's release revision. Increment it for every release,
+- `telemetry.19` is this fork's release revision. Increment it for every release,
   including local fixes and upstream imports, even if upstream stays at `0.1.0`.
-- `upstream.4dcced5` identifies the latest fully imported upstream baseline.
+- `upstream.90e46f7` identifies the latest fully imported upstream baseline.
   Use the first seven characters of its commit SHA; keep the full SHA and
   import date below and in the comparison-patch generator.
 
 This is valid SemVer. Build metadata after `+` does not affect version ordering;
 `telemetry.<revision>` determines the order of fork releases for the same base.
 A local fix after this release would be
-`0.1.0-telemetry.19+upstream.4dcced5`. A later upstream import would increment the
+`0.1.0-telemetry.20+upstream.90e46f7`. A later upstream import would increment the
 revision again and replace the SHA with the newly imported baseline.
 
 ## Imported upstream fixes
@@ -610,5 +610,80 @@ existing dependency ranges after npm reported three transitive advisories;
 `npm audit` then reports zero vulnerabilities. Provider identity, request
 telemetry, cache-write lifetime breakdown, per-thread TTL and tooltips,
 standalone packaging, and extra regression coverage are preserved.
+No live Claude requests, plugin reload, host update, automation creation,
+worker agents, or push were performed.
+
+## Events, usage, pool headers, and dependency sync, 2026-12-05
+
+Imported all seven provider commits after `4dcced5`, oldest first, through
+[`90e46f7`](https://github.com/get-bb/bb/commit/90e46f784fa524e2f5215c8c865bbf67521e81c6):
+
+- [`5274a6c`](https://github.com/get-bb/bb/commit/5274a6c2b65c4db560e7bb742b9129b72f327f74)
+  (2026-12-03), "Classify Claude Code session_title_changed and dev_intent system events as noise (#8520)":
+  Classify `session_title_changed` and `dev_intent` as noise, retaining their diagnostic metadata without unhandled-event rows. Includes visibility and translation regressions.
+- [`a8786f5`](https://github.com/get-bb/bb/commit/a8786f510d5b2c335729fe82ca0bc1b18005bb68)
+  (2026-12-04), "Stop test helpers leaking temp dirs into tmpdir() (#7882)":
+  Run plugin tests inside a temporary-directory sandbox, restoring temp/Git environment and removing leaked worker storage at teardown.
+- [`5908328`](https://github.com/get-bb/bb/commit/5908328e9c6181152b6991542ee2310d1d5d8713)
+  (2026-12-04), "Report Claude logins without plan usage as an error, not signed out (#8693)":
+  Keep signed-out usage unauthenticated, but report a useful error for authenticated API, cloud and setup-token logins without plan limits. Includes all three new account regressions and the skill note.
+- [`4f4b790`](https://github.com/get-bb/bb/commit/4f4b79007d891f943276709458cd1b3654898d64)
+  (2026-12-04), "Send the Account Pooler token in its own header from Claude Code on remote machines (#8748)":
+  Forward `ANTHROPIC_CUSTOM_HEADERS` on the provider model-catalog fetch, including the dedicated pool-token header. Includes the HTTP regression.
+- [`ccbc3ae`](https://github.com/get-bb/bb/commit/ccbc3ae96030aca8414fcd53ca87baf0b5e1bbfe)
+  (2026-12-05), "Bump better-auth, hono, cron-parser, the Claude Agent SDK and typebox within their majors (#8817)":
+  Update Claude Agent SDK to ^0.3.337, cron-parser to ^5.10.7 and the exact hono development pin to 4.13.23.
+- [`bf0a422`](https://github.com/get-bb/bb/commit/bf0a422594d226fe53db73226c4a24aee48046a0)
+  (2026-12-05), "Bump frontend and tiptap v3 dependencies within their majors (#8820)":
+  The provider change is @types/react ^19.3.3, which this fork already declared; no additional edit is needed.
+- [`90e46f7`](https://github.com/get-bb/bb/commit/90e46f784fa524e2f5215c8c865bbf67521e81c6)
+  (2026-12-05), "Upgrade @anthropic-ai/sdk to 1.x in the Claude Code provider (#8834)":
+  Update the type-only Anthropic SDK development dependency to ^1.17.0 and add its required fields to SDK message fixtures.
+
+The initial checkout was clean at dispatched HEAD
+`c6dc562eb8a82813ca6eef487453e476fe645812`, with the expected baseline.
+GitHub history pinned to the target confirms precisely these seven commits;
+compare confirms baseline ancestry. Every provider file from all eight exact
+archives was compared, and each ordered changed-file set matches GitHub.
+Patches were adapted around the fork's account tests, standalone config,
+skill name and package dependencies without replacing fork files wholesale.
+The target package version remains `0.1.0`; revision increases once from 18 to
+`0.1.0-telemetry.19+upstream.90e46f7`. The full imported baseline is
+`90e46f784fa524e2f5215c8c865bbf67521e81c6`; its 103 provider files have generator
+`digest()` SHA-256
+`7c3e596c9ad8619baab2f436bbd92d1e47b009e282be6f04623716022e58c37e`.
+
+### SDK, host, and standalone packaging
+
+Plugin SDK 0.6.226 introduces the Vitest global setup subpath, but npm returned
+404 for that exact version on this import date. The exact upstream helper is
+vendored with MIT attribution in `scripts/vitest-global-setup.ts`; the provider
+config points to that local file. All ten upstream helper regressions and the
+undisposed-host fixture are included, adapting SDK imports and paths and using
+Node's built-in TypeScript stripping instead of the monorepo's tsx loader.
+The sandbox handles storage leaked by the existing SDK testing harness too;
+this does not backport the SDK's lazy fake-host allocation optimization.
+The public-import allowlist adds only the public SDK testing entrypoint for
+that fixture. The runtime SDK pin and declared host SDK floor stay 0.6.214;
+no `bb plugin types` repinning or new wire requirement is introduced.
+
+Agent SDK 0.3.337 changes initialization delivery for external MCP servers,
+but this provider supplies only in-process SDK servers, retains array hooks,
+explicit sandbox Bash auto-allow, and only awaits `setPermissionMode`'s result.
+No new CLI minimum is introduced by this import. Older CLI live behavior was
+not exercised. The SDK's auto-mode classifier failures can now end with
+`is_error: true`; interrupted user prompts can be replayed. Anthropic SDK 1.17.0
+is used only through Agent SDK type declarations; neither provider source nor
+Agent SDK runtime modules import it. Runtime telemetry logic is unchanged.
+
+Remote pool authentication needs the matching #8748 Account Pooler update to
+contribute `ANTHROPIC_CUSTOM_HEADERS=x-bb-account-pool-token: <token>` and clear
+it during nested-pool isolation. This standalone provider forwards supplied
+headers but cannot generate that external plugin's routing credentials.
+The usage and noise fixes require no new host API. Existing SDK-floor, MCP
+notice, context UI, and other host limitations above still apply.
+
+Provider identity, request telemetry, cache-write lifetime breakdown, per-thread
+TTL and tooltips, standalone packaging, and fork regressions are preserved.
 No live Claude requests, plugin reload, host update, automation creation,
 worker agents, or push were performed.

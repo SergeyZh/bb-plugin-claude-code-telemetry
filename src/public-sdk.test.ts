@@ -6,7 +6,7 @@ it('uses only public SDK and declared external packages', () => {
     allow: [/^(?:react|react-dom)(?:\/|$)/, /^@testing-library\//,
       /^@radix-ui\/react-(?:slot|checkbox|label|radio-group)$/,
       /^(?:class-variance-authority|clsx|tailwind-merge)$/, /^@anthropic-ai\//, /^@modelcontextprotocol\//, /^vitest(?:\/|$)/,
-      /^@get-bb\/plugin-sdk\/(?:process|provider-bridge\/testing)$/],
+      /^@get-bb\/plugin-sdk\/(?:process|testing|provider-bridge\/testing)$/],
   });
   expect(result.violations).toEqual([]);
   expect(result.privateDependencies).toEqual([]);

@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-claude-code-telemetry",
-  "version": "0.1.0-telemetry.18+upstream.4dcced5",
+  "version": "0.1.0-telemetry.19+upstream.90e46f7",
   "private": true,
   "type": "module",
   "description": "Run Claude Code alongside the built-in provider with usage telemetry for each model request.",
@@ -36,7 +36,7 @@
     "lint:type-aware": "npm run typecheck && oxlint -c .oxlintrc.type-aware.json"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "^0.93.0",
+    "@anthropic-ai/sdk": "^1.17.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/better-sqlite3": "^7.6.13",
@@ -46,8 +46,8 @@
     "better-sqlite3": "12.11.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "cron-parser": "^5.10.3",
-    "hono": "4.13.16",
+    "cron-parser": "^5.10.7",
+    "hono": "4.13.23",
     "jsdom": "26.1.0",
     "oxlint": "^1.91.0",
     "oxlint-tsgolint": "^7.0.2006",
@@ -58,7 +58,7 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
-    "@anthropic-ai/claude-agent-sdk": "^0.3.318",
+    "@anthropic-ai/claude-agent-sdk": "^0.3.337",
     "@get-bb/plugin-sdk": "0.6.214",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@radix-ui/react-checkbox": "^1.4.1",

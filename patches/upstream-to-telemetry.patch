@@ -175,7 +175,7 @@ index 0000000000000000000000000000000000000000..2d6c97c2ceb3913ec3af0128ea6684c0
 +OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 +SOFTWARE.
 diff --git a/PLUGIN_OVERVIEW.md b/PLUGIN_OVERVIEW.md
-index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..5f4cf4fe51c366d941faacd7a5c585c0c67dbf94 100644
+index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..a81662d9d3e1137cdb6e73e23b4d57e69e87cea4 100644
 --- a/PLUGIN_OVERVIEW.md
 +++ b/PLUGIN_OVERVIEW.md
 @@ -1,23 +1,84 @@
@@ -194,7 +194,7 @@ index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..5f4cf4fe51c366d941faacd7a5c585c0
 -  from your home directory and project.
 -- Health, usage, and install status for Claude Code on each host, with an install or update action.
 +Compared with the original provider at
-+[4dcced5 (2026-12-01)](https://github.com/get-bb/bb/tree/4dcced5e6fdaf64ad5aa792c5131b120bae0dca0/plugins/provider-claude-code):
++[90e46f7 (2026-12-05)](https://github.com/get-bb/bb/tree/90e46f784fa524e2f5215c8c865bbf67521e81c6/plugins/provider-claude-code):
  
 -## Settings
 +- Usage is reported for observed main-agent requests, with message-ID
@@ -281,16 +281,16 @@ index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..5f4cf4fe51c366d941faacd7a5c585c0
 +[full import notes](UPSTREAM.md#mcp-fork-usage-and-context-sync-2026-12-02).
 diff --git a/README.md b/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..cfc8b0e4a7d44024a7c6a3938b3d30b46396cb25
+index 0000000000000000000000000000000000000000..3eef0de64d692341b43d1d5e0c804fa106814f59
 --- /dev/null
 +++ b/README.md
-@@ -0,0 +1,255 @@
+@@ -0,0 +1,262 @@
 +# Claude Code Telemetry for BB
 +
 +A standalone fork of BB's Claude Code provider, installed alongside it.
 +
 +- Plugin and provider ID: `claude-code-telemetry`
-+- Version: `0.1.0-telemetry.18+upstream.4dcced5` (see [versioning](UPSTREAM.md#versioning))
++- Version: `0.1.0-telemetry.19+upstream.90e46f7` (see [versioning](UPSTREAM.md#versioning))
 +- Picker name: **Claude Code Telemetry**
 +- Original provider: `claude-code`, unchanged
 +
@@ -305,7 +305,7 @@ index 0000000000000000000000000000000000000000..cfc8b0e4a7d44024a7c6a3938b3d30b4
 +existing threads keep their provider, and the built-in provider stays available.
 +
 +This comparison is against the original provider at
-+[`4dcced5` (2026-12-01)](https://github.com/get-bb/bb/tree/4dcced5e6fdaf64ad5aa792c5131b120bae0dca0/plugins/provider-claude-code),
++[`90e46f7` (2026-12-05)](https://github.com/get-bb/bb/tree/90e46f784fa524e2f5215c8c865bbf67521e81c6/plugins/provider-claude-code),
 +the latest upstream provider revision imported into this fork.
 +
 +| Capability | Original provider at this revision | Claude Code Telemetry |
@@ -340,6 +340,13 @@ index 0000000000000000000000000000000000000000..cfc8b0e4a7d44024a7c6a3938b3d30b4
 +upstream copies and verifies that the resulting source files match this fork.
 +
 +## Limitations and compatibility
++
++The latest import includes noise classification, authenticated usage errors,
++custom model-catalog headers, and Agent SDK 0.3.337. Remote pooled Claude
++requests also require the matching Account Pooler #8748 update to contribute
++the dedicated token header. The SDK pin and host SDK floor remain 0.6.214;
++the unpublished SDK 0.6.226 test sandbox helper is vendored locally. See
++[latest import notes](UPSTREAM.md#events-usage-pool-headers-and-dependency-sync-2026-12-05).
 +
 +The imported blocking-notice fix works with the existing host APIs. The new
 +HTTP error brand is backported while preserving legacy 404 handling. Upstream
@@ -542,10 +549,10 @@ index 0000000000000000000000000000000000000000..cfc8b0e4a7d44024a7c6a3938b3d30b4
 +[full import notes](UPSTREAM.md#mcp-fork-usage-and-context-sync-2026-12-02).
 diff --git a/UPSTREAM.md b/UPSTREAM.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..8a03759b3ff1f81ff8ad45d422d30fa8e240b809
+index 0000000000000000000000000000000000000000..293500ce67e525e7c16ef6f1be0396a65ad57a95
 --- /dev/null
 +++ b/UPSTREAM.md
-@@ -0,0 +1,614 @@
+@@ -0,0 +1,689 @@
 +# Upstream
 +
 +Forked from https://github.com/get-bb/bb/tree/916d684ac23d0b0de82c09cfc7553a50287d2188/plugins/provider-claude-code
@@ -562,20 +569,20 @@ index 0000000000000000000000000000000000000000..8a03759b3ff1f81ff8ad45d422d30fa8
 +
 +The package version follows
 +`<upstream-provider-version>-telemetry.<revision>+upstream.<short-sha>`.
-+The current version is `0.1.0-telemetry.18+upstream.4dcced5`:
++The current version is `0.1.0-telemetry.19+upstream.90e46f7`:
 +
 +- `0.1.0` is the upstream BB provider package version, not the Claude Code CLI
 +  or Agent SDK version.
-+- `telemetry.18` is this fork's release revision. Increment it for every release,
++- `telemetry.19` is this fork's release revision. Increment it for every release,
 +  including local fixes and upstream imports, even if upstream stays at `0.1.0`.
-+- `upstream.4dcced5` identifies the latest fully imported upstream baseline.
++- `upstream.90e46f7` identifies the latest fully imported upstream baseline.
 +  Use the first seven characters of its commit SHA; keep the full SHA and
 +  import date below and in the comparison-patch generator.
 +
 +This is valid SemVer. Build metadata after `+` does not affect version ordering;
 +`telemetry.<revision>` determines the order of fork releases for the same base.
 +A local fix after this release would be
-+`0.1.0-telemetry.19+upstream.4dcced5`. A later upstream import would increment the
++`0.1.0-telemetry.20+upstream.90e46f7`. A later upstream import would increment the
 +revision again and replace the SHA with the newly imported baseline.
 +
 +## Imported upstream fixes
@@ -1160,12 +1167,87 @@ index 0000000000000000000000000000000000000000..8a03759b3ff1f81ff8ad45d422d30fa8
 +standalone packaging, and extra regression coverage are preserved.
 +No live Claude requests, plugin reload, host update, automation creation,
 +worker agents, or push were performed.
++
++## Events, usage, pool headers, and dependency sync, 2026-12-05
++
++Imported all seven provider commits after `4dcced5`, oldest first, through
++[`90e46f7`](https://github.com/get-bb/bb/commit/90e46f784fa524e2f5215c8c865bbf67521e81c6):
++
++- [`5274a6c`](https://github.com/get-bb/bb/commit/5274a6c2b65c4db560e7bb742b9129b72f327f74)
++  (2026-12-03), "Classify Claude Code session_title_changed and dev_intent system events as noise (#8520)":
++  Classify `session_title_changed` and `dev_intent` as noise, retaining their diagnostic metadata without unhandled-event rows. Includes visibility and translation regressions.
++- [`a8786f5`](https://github.com/get-bb/bb/commit/a8786f510d5b2c335729fe82ca0bc1b18005bb68)
++  (2026-12-04), "Stop test helpers leaking temp dirs into tmpdir() (#7882)":
++  Run plugin tests inside a temporary-directory sandbox, restoring temp/Git environment and removing leaked worker storage at teardown.
++- [`5908328`](https://github.com/get-bb/bb/commit/5908328e9c6181152b6991542ee2310d1d5d8713)
++  (2026-12-04), "Report Claude logins without plan usage as an error, not signed out (#8693)":
++  Keep signed-out usage unauthenticated, but report a useful error for authenticated API, cloud and setup-token logins without plan limits. Includes all three new account regressions and the skill note.
++- [`4f4b790`](https://github.com/get-bb/bb/commit/4f4b79007d891f943276709458cd1b3654898d64)
++  (2026-12-04), "Send the Account Pooler token in its own header from Claude Code on remote machines (#8748)":
++  Forward `ANTHROPIC_CUSTOM_HEADERS` on the provider model-catalog fetch, including the dedicated pool-token header. Includes the HTTP regression.
++- [`ccbc3ae`](https://github.com/get-bb/bb/commit/ccbc3ae96030aca8414fcd53ca87baf0b5e1bbfe)
++  (2026-12-05), "Bump better-auth, hono, cron-parser, the Claude Agent SDK and typebox within their majors (#8817)":
++  Update Claude Agent SDK to ^0.3.337, cron-parser to ^5.10.7 and the exact hono development pin to 4.13.23.
++- [`bf0a422`](https://github.com/get-bb/bb/commit/bf0a422594d226fe53db73226c4a24aee48046a0)
++  (2026-12-05), "Bump frontend and tiptap v3 dependencies within their majors (#8820)":
++  The provider change is @types/react ^19.3.3, which this fork already declared; no additional edit is needed.
++- [`90e46f7`](https://github.com/get-bb/bb/commit/90e46f784fa524e2f5215c8c865bbf67521e81c6)
++  (2026-12-05), "Upgrade @anthropic-ai/sdk to 1.x in the Claude Code provider (#8834)":
++  Update the type-only Anthropic SDK development dependency to ^1.17.0 and add its required fields to SDK message fixtures.
++
++The initial checkout was clean at dispatched HEAD
++`c6dc562eb8a82813ca6eef487453e476fe645812`, with the expected baseline.
++GitHub history pinned to the target confirms precisely these seven commits;
++compare confirms baseline ancestry. Every provider file from all eight exact
++archives was compared, and each ordered changed-file set matches GitHub.
++Patches were adapted around the fork's account tests, standalone config,
++skill name and package dependencies without replacing fork files wholesale.
++The target package version remains `0.1.0`; revision increases once from 18 to
++`0.1.0-telemetry.19+upstream.90e46f7`. The full imported baseline is
++`90e46f784fa524e2f5215c8c865bbf67521e81c6`; its 103 provider files have generator
++`digest()` SHA-256
++`7c3e596c9ad8619baab2f436bbd92d1e47b009e282be6f04623716022e58c37e`.
++
++### SDK, host, and standalone packaging
++
++Plugin SDK 0.6.226 introduces the Vitest global setup subpath, but npm returned
++404 for that exact version on this import date. The exact upstream helper is
++vendored with MIT attribution in `scripts/vitest-global-setup.ts`; the provider
++config points to that local file. All ten upstream helper regressions and the
++undisposed-host fixture are included, adapting SDK imports and paths and using
++Node's built-in TypeScript stripping instead of the monorepo's tsx loader.
++The sandbox handles storage leaked by the existing SDK testing harness too;
++this does not backport the SDK's lazy fake-host allocation optimization.
++The public-import allowlist adds only the public SDK testing entrypoint for
++that fixture. The runtime SDK pin and declared host SDK floor stay 0.6.214;
++no `bb plugin types` repinning or new wire requirement is introduced.
++
++Agent SDK 0.3.337 changes initialization delivery for external MCP servers,
++but this provider supplies only in-process SDK servers, retains array hooks,
++explicit sandbox Bash auto-allow, and only awaits `setPermissionMode`'s result.
++No new CLI minimum is introduced by this import. Older CLI live behavior was
++not exercised. The SDK's auto-mode classifier failures can now end with
++`is_error: true`; interrupted user prompts can be replayed. Anthropic SDK 1.17.0
++is used only through Agent SDK type declarations; neither provider source nor
++Agent SDK runtime modules import it. Runtime telemetry logic is unchanged.
++
++Remote pool authentication needs the matching #8748 Account Pooler update to
++contribute `ANTHROPIC_CUSTOM_HEADERS=x-bb-account-pool-token: <token>` and clear
++it during nested-pool isolation. This standalone provider forwards supplied
++headers but cannot generate that external plugin's routing credentials.
++The usage and noise fixes require no new host API. Existing SDK-floor, MCP
++notice, context UI, and other host limitations above still apply.
++
++Provider identity, request telemetry, cache-write lifetime breakdown, per-thread
++TTL and tooltips, standalone packaging, and fork regressions are preserved.
++No live Claude requests, plugin reload, host update, automation creation,
++worker agents, or push were performed.
 diff --git a/VERIFICATION.md b/VERIFICATION.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..37f2e29d881016038282100eafc288763524a4e1
+index 0000000000000000000000000000000000000000..8148a90e2a0ab068ca7a50477c0029614634e22b
 --- /dev/null
 +++ b/VERIFICATION.md
-@@ -0,0 +1,794 @@
+@@ -0,0 +1,860 @@
 +# Verification
 +
 +Verified locally on 2026-11-01 with BB 0.48.1 and Plugin SDK 0.6.104.
@@ -1960,6 +2042,72 @@ index 0000000000000000000000000000000000000000..37f2e29d881016038282100eafc28876
 +plugin reload, host update, automation creation, worker agents, or push occurred.
 +The opt-in live test remained disabled. The local integration commit uses
 +per-command disabled signing without changing persistent Git settings.
++
++## Events, usage, pool headers, and dependency sync, 2026-12-05
++
++Before editing, the checkout was clean at dispatched HEAD
++`c6dc562eb8a82813ca6eef487453e476fe645812`, and `UPSTREAM_COMMIT` matched
++`4dcced5e6fdaf64ad5aa792c5131b120bae0dca0`. GitHub history pinned to target
++`90e46f784fa524e2f5215c8c865bbf67521e81c6` confirms all seven dispatched
++provider commits in order; compare confirms baseline ancestry. Every provider
++file from all eight exact archives was compared, and each changed-file set
++matches its commit's provider file list. All provider changes are imported;
++@types/react ^19.3.3 was already present. The target package version is 0.1.0;
++revision increases once from 18 to `0.1.0-telemetry.19+upstream.90e46f7`.
++Both root lockfile versions, baseline links and the exact source checksum
++are updated (103 target files; see UPSTREAM.md).
++
++The first full suite passed 598 tests and failed two newly introduced checks:
++the public-import scanner needed the public SDK testing entrypoint for the
++new fixture, and that fixture exposed a missing better-sqlite3 native binding.
++After adding that exact allowlist entry and running
++`npm rebuild better-sqlite3 --ignore-scripts=false`, the full suite passed.
++No test or assertion was skipped to bypass either failure.
++
++Final automated checks:
++
++- `npm run typecheck`: passed with deliberate Plugin SDK 0.6.214 pin.
++- `npm test`: 600 passed, 1 opt-in live SDK test skipped (42 files passed,
++  1 skipped). Includes noise classification/translation, signed-out and
++  authenticated-without-usage accounts, remote pool custom headers, upgraded
++  SDK fixtures, all ten vendored sandbox helper tests, and all fork coverage.
++  The helper's nested real-Vitest fixture proves undisposed fake-host storage
++  remains without setup and is removed with setup. Test temp env and the
++  sandbox's empty global Git config are restored at teardown.
++- `npm run lint:type-aware`: passed, including typecheck.
++- `npm run build`: passed for server, host and frontend on BB 0.51.0. The
++  informational warning reports plugin SDK 0.6.214 versus build-host SDK
++  0.6.216; no automatic dependency repinning occurred. All three artifact
++  metadata files retain ID `claude-code-telemetry` and the new version,
++  matching package.json and both root lockfile versions.
++- `npm install`: resolved Agent SDK 0.3.337, Anthropic SDK 1.17.0, cron-parser
++  5.10.7 and hono 4.13.23; its audit reports zero vulnerabilities.
++- Both comparison patches regenerated against the exact target archive.
++  Generator `--check` verifies freshness, application and every resulting file.
++- Working-tree and staged `git diff --check`: passed.
++
++npm returned 404 for Plugin SDK 0.6.226, which adds the new Vitest global
++setup entrypoint. The exact upstream helper is vendored locally with its
++regressions and fixture; runtime SDK pin and host floor remain 0.6.214.
++The pinned SDK's fake-host lazy allocation optimization is not backported;
++the sandbox still removes its leaked storage. Agent SDK 0.3.337 requires no
++new provider host API; the provider uses in-process MCP servers, array hooks,
++explicit sandbox Bash auto-allow and awaits permission updates without using
++the changed return value. Anthropic SDK 1.17.0 is a development type dependency;
++provider source and Agent SDK runtime modules do not import it. Older CLI
++live behavior and Agent SDK's changed auto-mode failure/replay behavior were
++not separately exercised. Existing BB host/UI limitations remain documented.
++
++Remote Account Pooler authentication also requires #8748's matching external
++plugin update to contribute the dedicated custom header and isolate it in
++nested pools. The provider-side catalog forwarding is fully imported and
++covered by a local HTTP server regression. This standalone plugin cannot
++supply Account Pooler routing credentials or its server behavior.
++
++No live Claude requests, live remote pool session, live browser/card checks,
++plugin reload, host update, automation creation, worker agents, or push occurred.
++The opt-in live SDK test remained disabled. The local integration commit uses
++per-command disabled signing without changing persistent Git settings.
 diff --git a/app.tsx b/app.tsx
 index 65cea1cc21de4d0e6ef8162412c31735df1ade11..c5645e0aa927511728636c68ccbc8b9d83fc30a9 100644
 --- a/app.tsx
@@ -1982,22 +2130,22 @@ index 65cea1cc21de4d0e6ef8162412c31735df1ade11..c5645e0aa927511728636c68ccbc8b9d
  });
 diff --git a/package-lock.json b/package-lock.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..f2b229bdf28d825573e1f0fa30d359349feaaee9
+index 0000000000000000000000000000000000000000..e26d764df422277accb3c0476dc89da9e02318ec
 --- /dev/null
 +++ b/package-lock.json
-@@ -0,0 +1,4883 @@
+@@ -0,0 +1,4916 @@
 +{
 +  "name": "bb-plugin-claude-code-telemetry",
-+  "version": "0.1.0-telemetry.18+upstream.4dcced5",
++  "version": "0.1.0-telemetry.19+upstream.90e46f7",
 +  "lockfileVersion": 3,
 +  "requires": true,
 +  "packages": {
 +    "": {
 +      "name": "bb-plugin-claude-code-telemetry",
-+      "version": "0.1.0-telemetry.18+upstream.4dcced5",
++      "version": "0.1.0-telemetry.19+upstream.90e46f7",
 +      "license": "MIT",
 +      "dependencies": {
-+        "@anthropic-ai/claude-agent-sdk": "^0.3.318",
++        "@anthropic-ai/claude-agent-sdk": "^0.3.337",
 +        "@get-bb/plugin-sdk": "0.6.214",
 +        "@modelcontextprotocol/sdk": "^1.32.2",
 +        "@radix-ui/react-checkbox": "^1.4.1",
@@ -2007,7 +2155,7 @@ index 0000000000000000000000000000000000000000..f2b229bdf28d825573e1f0fa30d35934
 +        "zod": "^4.6.7"
 +      },
 +      "devDependencies": {
-+        "@anthropic-ai/sdk": "^0.93.0",
++        "@anthropic-ai/sdk": "^1.17.0",
 +        "@testing-library/dom": "^10.4.2",
 +        "@testing-library/react": "^16.3.3",
 +        "@types/better-sqlite3": "^7.6.13",
@@ -2017,8 +2165,8 @@ index 0000000000000000000000000000000000000000..f2b229bdf28d825573e1f0fa30d35934
 +        "better-sqlite3": "12.11.1",
 +        "class-variance-authority": "^0.7.1",
 +        "clsx": "^2.1.1",
-+        "cron-parser": "^5.10.3",
-+        "hono": "4.13.16",
++        "cron-parser": "^5.10.7",
++        "hono": "4.13.23",
 +        "jsdom": "26.1.0",
 +        "oxlint": "^1.91.0",
 +        "oxlint-tsgolint": "^7.0.2006",
@@ -2035,22 +2183,22 @@ index 0000000000000000000000000000000000000000..f2b229bdf28d825573e1f0fa30d35934
 +      }
 +    },
 +    "node_modules/@anthropic-ai/claude-agent-sdk": {
-+      "version": "0.3.318",
-+      "resolved": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.318.tgz",
-+      "integrity": "sha512-z5WHCUeW52SKQ3rnvI3zt8X5h2QQ5o3Cgg5xarO5Rimfe67f3pOJt2aOh00S8t/nRzqfs+8nCb9o1EoXe+yccA==",
++      "version": "0.3.337",
++      "resolved": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.337.tgz",
++      "integrity": "sha512-hYyN5haRBmiYwIoGeOfpZ7NiboSXBk7rK1rUwzIMagiLXqJEiCjIw5ifZzg1OwhFwdSEcPnDJbX5vTuUq7QIyQ==",
 +      "license": "SEE LICENSE IN README.md",
 +      "engines": {
 +        "node": ">=18.14.0"
 +      },
 +      "optionalDependencies": {
-+        "@anthropic-ai/claude-agent-sdk-darwin-arm64": "0.3.318",
-+        "@anthropic-ai/claude-agent-sdk-darwin-x64": "0.3.318",
-+        "@anthropic-ai/claude-agent-sdk-linux-arm64": "0.3.318",
-+        "@anthropic-ai/claude-agent-sdk-linux-arm64-musl": "0.3.318",
-+        "@anthropic-ai/claude-agent-sdk-linux-x64": "0.3.318",
-+        "@anthropic-ai/claude-agent-sdk-linux-x64-musl": "0.3.318",
-+        "@anthropic-ai/claude-agent-sdk-win32-arm64": "0.3.318",
-+        "@anthropic-ai/claude-agent-sdk-win32-x64": "0.3.318"
++        "@anthropic-ai/claude-agent-sdk-darwin-arm64": "0.3.337",
++        "@anthropic-ai/claude-agent-sdk-darwin-x64": "0.3.337",
++        "@anthropic-ai/claude-agent-sdk-linux-arm64": "0.3.337",
++        "@anthropic-ai/claude-agent-sdk-linux-arm64-musl": "0.3.337",
++        "@anthropic-ai/claude-agent-sdk-linux-x64": "0.3.337",
++        "@anthropic-ai/claude-agent-sdk-linux-x64-musl": "0.3.337",
++        "@anthropic-ai/claude-agent-sdk-win32-arm64": "0.3.337",
++        "@anthropic-ai/claude-agent-sdk-win32-x64": "0.3.337"
 +      },
 +      "peerDependencies": {
 +        "@anthropic-ai/sdk": ">=0.93.0",
@@ -2059,9 +2207,9 @@ index 0000000000000000000000000000000000000000..f2b229bdf28d825573e1f0fa30d35934
 +      }
 +    },
 +    "node_modules/@anthropic-ai/claude-agent-sdk-darwin-arm64": {
-+      "version": "0.3.318",
-+      "resolved": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-darwin-arm64/-/claude-agent-sdk-darwin-arm64-0.3.318.tgz",
-+      "integrity": "sha512-AWoXeDXzAMD3RaA21lWuHvCrKd8xmbTTmKjovninn4j07jheoVSMzFbCFjpp4kk5TdhT36JtWPkAxvjNMbcO8w==",
++      "version": "0.3.337",
++      "resolved": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-darwin-arm64/-/claude-agent-sdk-darwin-arm64-0.3.337.tgz",
++      "integrity": "sha512-elshmmBZ3tSdCzxf44MX9erd3Xb52+ciPdv0YaxHXzOZjKocsvJNOoVn40DVqpI5D2HYmkqtEGmiYiBUg1EBdg==",
 +      "cpu": [
 +        "arm64"
 +      ],
@@ -2072,9 +2220,9 @@ index 0000000000000000000000000000000000000000..f2b229bdf28d825573e1f0fa30d35934
 +      ]
 +    },
 +    "node_modules/@anthropic-ai/claude-agent-sdk-darwin-x64": {
-+      "version": "0.3.318",
-+      "resolved": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-darwin-x64/-/claude-agent-sdk-darwin-x64-0.3.318.tgz",
-+      "integrity": "sha512-6CkZ5PCdebSY/LePp16sf/HYRtM6zVuxtn8qYICFS5KUZFsjccJJ9swVsOdHXNHi4SWZcSmIFTwoUbfFCzisRw==",
++      "version": "0.3.337",
++      "resolved": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-darwin-x64/-/claude-agent-sdk-darwin-x64-0.3.337.tgz",
++      "integrity": "sha512-/7G3trnNXxtNzo32FF4XwYPhonvjf2OZmXj6eCoxT72frsOEYXgYBK6dimH3xVfv4gc2ud+ai/SIqYRmiFJzbg==",
 +      "cpu": [
 +        "x64"
 +      ],
@@ -2085,9 +2233,9 @@ index 0000000000000000000000000000000000000000..f2b229bdf28d825573e1f0fa30d35934
 +      ]
 +    },
 +    "node_modules/@anthropic-ai/claude-agent-sdk-linux-arm64": {
-+      "version": "0.3.318",
-+      "resolved": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-linux-arm64/-/claude-agent-sdk-linux-arm64-0.3.318.tgz",
-+      "integrity": "sha512-mBm4su17aMitLBBCQj3bHdejyUDY6z/ormGih+HG24N689RSbdKECjGjkT87tDBIR/4jyoqmuSeHqM1DI8TJlg==",
++      "version": "0.3.337",
++      "resolved": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-linux-arm64/-/claude-agent-sdk-linux-arm64-0.3.337.tgz",
++      "integrity": "sha512-BV8IEFrtRf4IfE3iTonXOcSGGb7ofZqDKzXIMFBU+gzfygTTk5lk8nGG00/o2iPoTp/fvjdapfEv9/cF+/ickQ==",
 +      "cpu": [
 +        "arm64"
 +      ],
@@ -2101,9 +2249,9 @@ index 0000000000000000000000000000000000000000..f2b229bdf28d825573e1f0fa30d35934
 +      ]
 +    },
 +    "node_modules/@anthropic-ai/claude-agent-sdk-linux-arm64-musl": {
-+      "version": "0.3.318",
-+      "resolved": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-linux-arm64-musl/-/claude-agent-sdk-linux-arm64-musl-0.3.318.tgz",
-+      "integrity": "sha512-l4LSYFOrvlYCrUImGfxMTQ0wg+T3s9CBhrBvPF/0oJGKZg+QnxHHU8jUVm9e9/xYmDRTtqFIrr4id/5AfH4XGw==",
++      "version": "0.3.337",
++      "resolved": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-linux-arm64-musl/-/claude-agent-sdk-linux-arm64-musl-0.3.337.tgz",
++      "integrity": "sha512-vSseFHOCbto6sk7cnnwMMcfo6ksrVmcdxXbZ+busqNBPSIC3eSdN674jpyoDjXhxBJIE0iyN3JMvoNyBhD8TCQ==",
 +      "cpu": [
 +        "arm64"
 +      ],
@@ -2117,9 +2265,9 @@ index 0000000000000000000000000000000000000000..f2b229bdf28d825573e1f0fa30d35934
 +      ]
 +    },
 +    "node_modules/@anthropic-ai/claude-agent-sdk-linux-x64": {
-+      "version": "0.3.318",
-+      "resolved": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-linux-x64/-/claude-agent-sdk-linux-x64-0.3.318.tgz",
-+      "integrity": "sha512-+mE+ueBD3oRFdaG16rd0h+LMjdeivGxL0pr/+FZK7JeLWVu+yPSw/f/X02b9oK36/DWykiFTu2G6HnJ9/+YO6w==",
++      "version": "0.3.337",
++      "resolved": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-linux-x64/-/claude-agent-sdk-linux-x64-0.3.337.tgz",
++      "integrity": "sha512-4O0BKnqie2cr4Ey2KT3s5jwt7xHVz+qTWcqSJ8tNyiSr2p0DJbxcoHwT8neP+5+KV75kjN+UixBCpXPdcWe/4w==",
 +      "cpu": [
 +        "x64"
 +      ],
@@ -2133,9 +2281,9 @@ index 0000000000000000000000000000000000000000..f2b229bdf28d825573e1f0fa30d35934
 +      ]
 +    },
 +    "node_modules/@anthropic-ai/claude-agent-sdk-linux-x64-musl": {
-+      "version": "0.3.318",
-+      "resolved": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-linux-x64-musl/-/claude-agent-sdk-linux-x64-musl-0.3.318.tgz",
-+      "integrity": "sha512-SAF3lj/2OzTU84p+OOA13QEKA9+5fYAw0M9E7AJjdnRmVFGqQfbV7Do1i1f9Sj0mIubB3rLTRphGRw8O4HZjgA==",
++      "version": "0.3.337",
++      "resolved": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-linux-x64-musl/-/claude-agent-sdk-linux-x64-musl-0.3.337.tgz",
++      "integrity": "sha512-m2VolTUf6/jwGMwHqzmcaiorfnaNh4c9ju+rLMp5x5BtOL/hjznRSFuI030XBh1/MFCXIwR3vDOq5d0iK00N2g==",
 +      "cpu": [
 +        "x64"
 +      ],
@@ -2149,9 +2297,9 @@ index 0000000000000000000000000000000000000000..f2b229bdf28d825573e1f0fa30d35934
 +      ]
 +    },
 +    "node_modules/@anthropic-ai/claude-agent-sdk-win32-arm64": {
-+      "version": "0.3.318",
-+      "resolved": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-win32-arm64/-/claude-agent-sdk-win32-arm64-0.3.318.tgz",
-+      "integrity": "sha512-19iVSZ4379QbZU1XnGUtfFvhKS1WzS8H1sbU/DbrzqbJ5Kq1eB1drj+obB1fCxTh6m26tRPj0zMJmdeu/jk3Gw==",
++      "version": "0.3.337",
++      "resolved": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-win32-arm64/-/claude-agent-sdk-win32-arm64-0.3.337.tgz",
++      "integrity": "sha512-HXPfXw7SbkkXIKk7DwCKkay5CWAr0Nv+MAgylfFnti86plsWMl6wn4NLw/k2fcnRO7kp4XjLXBF3I8vT8R372Q==",
 +      "cpu": [
 +        "arm64"
 +      ],
@@ -2162,9 +2310,9 @@ index 0000000000000000000000000000000000000000..f2b229bdf28d825573e1f0fa30d35934
 +      ]
 +    },
 +    "node_modules/@anthropic-ai/claude-agent-sdk-win32-x64": {
-+      "version": "0.3.318",
-+      "resolved": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-win32-x64/-/claude-agent-sdk-win32-x64-0.3.318.tgz",
-+      "integrity": "sha512-ZdKVWpyVNVt0cXrOf8sUBaxcxLEAP+oGMdQDLBWr/BqOxTWLy7TBWOj1kzw+wVg/9WIkjkgQWeJzGXPWulR1sA==",
++      "version": "0.3.337",
++      "resolved": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk-win32-x64/-/claude-agent-sdk-win32-x64-0.3.337.tgz",
++      "integrity": "sha512-QLeMa2J8jke/8XHxwlmW1GSu9c2IAIqb3ToWhKeV809AyFLhyr2ilFrO6uwbj8E5N1PX9VhFHJYnLAixC9Xnwg==",
 +      "cpu": [
 +        "x64"
 +      ],
@@ -2175,12 +2323,14 @@ index 0000000000000000000000000000000000000000..f2b229bdf28d825573e1f0fa30d35934
 +      ]
 +    },
 +    "node_modules/@anthropic-ai/sdk": {
-+      "version": "0.93.0",
-+      "resolved": "https://registry.npmjs.org/@anthropic-ai/sdk/-/sdk-0.93.0.tgz",
-+      "integrity": "sha512-q9vaSZQVFx6B/gPxetGYfLXSJD5v0sOmh0OpZDq7yCrTSA+Rscvrtyol7JJTW40wEpQB4U1B4JXzxQitbQ3CAA==",
-+      "license": "MIT",
++      "version": "1.17.0",
++      "resolved": "https://registry.npmjs.org/@anthropic-ai/sdk/-/sdk-1.17.0.tgz",
++      "integrity": "sha512-5rVmx+2NYKv1UBMyG0kmPsG3IBcxeynpXfQexIZYiWeZZRsE2fP0/S9LQy/yCJ97yVkyj4r3sAheQ0WQHd8NjQ==",
++      "license": "Apache-2.0",
 +      "dependencies": {
-+        "json-schema-to-ts": "^3.1.1"
++        "@opentelemetry/api": "^1.4.1",
++        "json-schema-to-ts": "^3.1.1",
++        "standardwebhooks": ">=1.0.0 <1.4.0"
 +      },
 +      "bin": {
 +        "anthropic-ai-sdk": "bin/cli"
@@ -2461,6 +2611,15 @@ index 0000000000000000000000000000000000000000..f2b229bdf28d825573e1f0fa30d35934
 +        "zod": {
 +          "optional": false
 +        }
++      }
++    },
++    "node_modules/@opentelemetry/api": {
++      "version": "1.10.0",
++      "resolved": "https://registry.npmjs.org/@opentelemetry/api/-/api-1.10.0.tgz",
++      "integrity": "sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ==",
++      "license": "Apache-2.0",
++      "engines": {
++        "node": ">=8.0.0"
 +      }
 +    },
 +    "node_modules/@oxc-project/types": {
@@ -3564,6 +3723,12 @@ index 0000000000000000000000000000000000000000..f2b229bdf28d825573e1f0fa30d35934
 +      "dev": true,
 +      "license": "MIT"
 +    },
++    "node_modules/@stablelib/base64": {
++      "version": "1.0.1",
++      "resolved": "https://registry.npmjs.org/@stablelib/base64/-/base64-1.0.1.tgz",
++      "integrity": "sha512-1bnPQqSxSuc3Ii6MhBysoWCg58j97aUjuCSZrGSmDxNqtytIi0k8utUenAwTZN4V5mXXYGsVUI9zeBqy+jBOSQ==",
++      "license": "MIT"
++    },
 +    "node_modules/@standard-schema/spec": {
 +      "version": "1.1.0",
 +      "resolved": "https://registry.npmjs.org/@standard-schema/spec/-/spec-1.1.0.tgz",
@@ -4198,9 +4363,9 @@ index 0000000000000000000000000000000000000000..f2b229bdf28d825573e1f0fa30d35934
 +      }
 +    },
 +    "node_modules/cron-parser": {
-+      "version": "5.10.3",
-+      "resolved": "https://registry.npmjs.org/cron-parser/-/cron-parser-5.10.3.tgz",
-+      "integrity": "sha512-Fwlmlgiyoj5e7XDCy5T3ueFd3imgt714k7xjAzhkOBUrUgQxWtsjS7kWSEN3efDX34bebxBJAmPoCSisHvjlpw==",
++      "version": "5.10.7",
++      "resolved": "https://registry.npmjs.org/cron-parser/-/cron-parser-5.10.7.tgz",
++      "integrity": "sha512-ST6Y7vq40qyah/5sGTKpj2DpABiRL9khy8xC+amICUXbwAWXzzzWs11wxyV/hG+SVQHMLyUKRxBZpqElsJo8+Q==",
 +      "devOptional": true,
 +      "license": "MIT",
 +      "dependencies": {
@@ -4585,6 +4750,12 @@ index 0000000000000000000000000000000000000000..f2b229bdf28d825573e1f0fa30d35934
 +      "integrity": "sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==",
 +      "license": "MIT"
 +    },
++    "node_modules/fast-sha256": {
++      "version": "1.3.0",
++      "resolved": "https://registry.npmjs.org/fast-sha256/-/fast-sha256-1.3.0.tgz",
++      "integrity": "sha512-n11RGP/lrWEFI/bWdygLxhI+pVeo1ZYIVwvvPkW7azl/rOy+F3HYRZ2K5zeE9mmkhQppyv9sQFx0JM9UabnpPQ==",
++      "license": "Unlicense"
++    },
 +    "node_modules/fast-uri": {
 +      "version": "3.1.9",
 +      "resolved": "https://registry.npmjs.org/fast-uri/-/fast-uri-3.1.9.tgz",
@@ -4777,9 +4948,9 @@ index 0000000000000000000000000000000000000000..f2b229bdf28d825573e1f0fa30d35934
 +      }
 +    },
 +    "node_modules/hono": {
-+      "version": "4.13.16",
-+      "resolved": "https://registry.npmjs.org/hono/-/hono-4.13.16.tgz",
-+      "integrity": "sha512-AOLOEhvrV+iH92xXCnFr/5+3KjPKcI3xP63XJtX5spAnkznPdHijlIsUTpi7/9EhWqrTCekw5c5zh1K+YsVw7A==",
++      "version": "4.13.23",
++      "resolved": "https://registry.npmjs.org/hono/-/hono-4.13.23.tgz",
++      "integrity": "sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==",
 +      "license": "MIT",
 +      "engines": {
 +        "node": ">=16.9.0"
@@ -6251,6 +6422,16 @@ index 0000000000000000000000000000000000000000..f2b229bdf28d825573e1f0fa30d35934
 +      "dev": true,
 +      "license": "MIT"
 +    },
++    "node_modules/standardwebhooks": {
++      "version": "1.3.0",
++      "resolved": "https://registry.npmjs.org/standardwebhooks/-/standardwebhooks-1.3.0.tgz",
++      "integrity": "sha512-5W9skHjqAm2dlA9wWvglTP+oX47JX4lFXVk1aJV7+TG1snvTR4QXaVgPscEzvOw9GRreeavMwbqEeL+MGhZHCg==",
++      "license": "MIT",
++      "dependencies": {
++        "@stablelib/base64": "^1.0.0",
++        "fast-sha256": "^1.3.0"
++      }
++    },
 +    "node_modules/statuses": {
 +      "version": "2.0.2",
 +      "resolved": "https://registry.npmjs.org/statuses/-/statuses-2.0.2.tgz",
@@ -6870,7 +7051,7 @@ index 0000000000000000000000000000000000000000..f2b229bdf28d825573e1f0fa30d35934
 +  }
 +}
 diff --git a/package.json b/package.json
-index f1f15ce4cf47e0b1ea2cf641cdbbd7524780fc12..e952161215fe39f9fd9db5c8f16ad61bab6ddda7 100644
+index cef47f5333d4463c322705277b061b1a32b41c9e..e87101b814d065cd60554957a207188171a20d72 100644
 --- a/package.json
 +++ b/package.json
 @@ -1,16 +1,17 @@
@@ -6878,7 +7059,7 @@ index f1f15ce4cf47e0b1ea2cf641cdbbd7524780fc12..e952161215fe39f9fd9db5c8f16ad61b
 -  "name": "bb-plugin-provider-claude-code",
 -  "version": "0.1.0",
 +  "name": "bb-plugin-claude-code-telemetry",
-+  "version": "0.1.0-telemetry.18+upstream.4dcced5",
++  "version": "0.1.0-telemetry.19+upstream.90e46f7",
    "private": true,
    "type": "module",
 -  "description": "Run bb threads with Claude Code.",
@@ -6909,7 +7090,7 @@ index f1f15ce4cf47e0b1ea2cf641cdbbd7524780fc12..e952161215fe39f9fd9db5c8f16ad61b
        }
      ]
    },
-@@ -29,36 +30,42 @@
+@@ -29,15 +30,13 @@
      "bb-plugin"
    ],
    "scripts": {
@@ -6924,20 +7105,19 @@ index f1f15ce4cf47e0b1ea2cf641cdbbd7524780fc12..e952161215fe39f9fd9db5c8f16ad61b
 +    "lint:type-aware": "npm run typecheck && oxlint -c .oxlintrc.type-aware.json"
    },
    "devDependencies": {
-     "@anthropic-ai/sdk": "^0.93.0",
+     "@anthropic-ai/sdk": "^1.17.0",
 -    "@bb/plugin-build": "workspace:*",
      "@testing-library/dom": "^10.4.2",
      "@testing-library/react": "^16.3.3",
      "@types/better-sqlite3": "^7.6.13",
-     "@types/node": "^22.20.5",
--    "@types/react": "^19.3.0",
-+    "@types/react": "^19.3.3",
+@@ -45,20 +44,28 @@
+     "@types/react": "^19.3.3",
      "@types/react-dom": "^19.3.0",
      "better-sqlite3": "12.11.1",
 +    "class-variance-authority": "^0.7.1",
 +    "clsx": "^2.1.1",
-     "cron-parser": "^5.10.3",
-     "hono": "4.13.16",
+     "cron-parser": "^5.10.7",
+     "hono": "4.13.23",
 -    "jsdom": "^29.1.1",
 +    "jsdom": "26.1.0",
 +    "oxlint": "^1.91.0",
@@ -6951,7 +7131,7 @@ index f1f15ce4cf47e0b1ea2cf641cdbbd7524780fc12..e952161215fe39f9fd9db5c8f16ad61b
      "vitest": "^4.1.12"
    },
    "dependencies": {
-     "@anthropic-ai/claude-agent-sdk": "^0.3.318",
+     "@anthropic-ai/claude-agent-sdk": "^0.3.337",
 -    "@bb/shared-ui": "workspace:*",
 -    "@get-bb/plugin-sdk": "workspace:*",
 +    "@get-bb/plugin-sdk": "0.6.214",
@@ -7361,7 +7541,7 @@ index 0000000000000000000000000000000000000000..9782f02ef9c13bb20d14c11446607909
 +    unittest.main()
 diff --git a/scripts/update-upstream-patches.py b/scripts/update-upstream-patches.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..c858ba5d0980740347f03d529cd7a2f4f8f63447
+index 0000000000000000000000000000000000000000..6033dc28609e20b74e2f36e999cb7a7cb9571eca
 --- /dev/null
 +++ b/scripts/update-upstream-patches.py
 @@ -0,0 +1,203 @@
@@ -7377,8 +7557,8 @@ index 0000000000000000000000000000000000000000..c858ba5d0980740347f03d529cd7a2f4
 +import urllib.request
 +
 +
-+UPSTREAM_COMMIT = "4dcced5e6fdaf64ad5aa792c5131b120bae0dca0"
-+UPSTREAM_SOURCE_SHA256 = "b5540ef3821e3de35f9107d6d2294f924de62a931917bd64e851d752fc826263"
++UPSTREAM_COMMIT = "90e46f784fa524e2f5215c8c865bbf67521e81c6"
++UPSTREAM_SOURCE_SHA256 = "7c3e596c9ad8619baab2f436bbd92d1e47b009e282be6f04623716022e58c37e"
 +ROOT = Path(__file__).resolve().parents[1]
 +GIT = ["git", "-c", "core.autocrlf=false", "-c", "core.filemode=false"]
 +
@@ -7624,6 +7804,150 @@ index 0000000000000000000000000000000000000000..055c4cab77f1a5ed0a7599fd9744a2ec
 +Do not create automations or spawn additional worker agents. The scheduler
 +already provides one integration owner. You have authorization to perform the
 +local edits, checks, version bump and unsigned commit without asking again.
+diff --git a/scripts/vitest-global-setup.ts b/scripts/vitest-global-setup.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..ecb3bd4df78e00537b158dd4266b0d3e7eccc090
+--- /dev/null
++++ b/scripts/vitest-global-setup.ts
+@@ -0,0 +1,138 @@
++// Vendored from get-bb/bb@a8786f510d5b2c335729fe82ca0bc1b18005bb68.
++// MIT, Copyright (c) 2026 Michael Yong. SDK 0.6.226 is not yet published.
++import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join, resolve } from "node:path";
++
++const SANDBOX_ENV_KEYS = [
++  "TMPDIR",
++  "TEMP",
++  "TMP",
++  "GIT_CONFIG_GLOBAL",
++] as const;
++
++type SandboxEnvKey = (typeof SANDBOX_ENV_KEYS)[number];
++
++/**
++ * Options for {@link experimental_sandboxTempDir}.
++ *
++ * @experimental
++ */
++export interface ExperimentalSandboxTempDirOptions {
++  /**
++   * Runs with the sandbox path after the last setup tears down and the
++   * environment variables are restored, before the sandbox is deleted. Use it
++   * to stop processes that still hold files inside the sandbox.
++   */
++  beforeRemove?: (sandboxPath: string) => unknown;
++}
++
++interface TempDirSandbox {
++  root: string;
++  previous: Record<SandboxEnvKey, string | undefined>;
++  references: number;
++  beforeRemove: Set<(sandboxPath: string) => unknown>;
++}
++
++const SANDBOX_KEY = Symbol.for("bb.plugin-sdk.vitest-temp-dir-sandbox");
++
++type SandboxHolder = { [SANDBOX_KEY]?: TempDirSandbox };
++
++/**
++ * Points `TMPDIR`, `TEMP` and `TMP` at a fresh `bb-vt-*` directory under
++ * `os.tmpdir()`, points `GIT_CONFIG_GLOBAL` at an empty `gitconfig` file in
++ * it, and returns a teardown that restores all four and deletes that
++ * directory with everything in it. The empty global Git config keeps a
++ * developer's settings, such as commit or tag signing, out of Git commands
++ * that tests run.
++ *
++ * The module's default export calls it with no options, so it works as a
++ * Vitest `globalSetup`:
++ * `test.globalSetup: ["@get-bb/plugin-sdk/testing/vitest-global-setup"]`.
++ * Vitest stops its workers with SIGTERM, so a worker never runs its `exit`
++ * handlers. Files a test leaves in `os.tmpdir()`, including fake plugin host
++ * storage from `createFakePluginHost`, still go away with the sandbox,
++ * because teardown runs in Vitest's main process.
++ *
++ * Nested setups in one process share a single sandbox, which is removed when
++ * the last of them tears down. That teardown runs every `beforeRemove`
++ * callback and attempts the removal even when a callback throws, then
++ * rethrows: the error itself when there is one, an `AggregateError` when
++ * there are several. Calling a teardown twice has no effect.
++ *
++ * @experimental
++ */
++export function experimental_sandboxTempDir(
++  options: ExperimentalSandboxTempDirOptions = {},
++): () => Promise<void> {
++  const holder = globalThis as SandboxHolder;
++  let sandbox = holder[SANDBOX_KEY];
++  if (sandbox === undefined) {
++    const root = mkdtempSync(join(resolve(tmpdir()), "bb-vt-"));
++    const gitConfig = join(root, "gitconfig");
++    writeFileSync(gitConfig, "");
++    sandbox = {
++      root,
++      previous: {
++        TMPDIR: process.env.TMPDIR,
++        TEMP: process.env.TEMP,
++        TMP: process.env.TMP,
++        GIT_CONFIG_GLOBAL: process.env.GIT_CONFIG_GLOBAL,
++      },
++      references: 0,
++      beforeRemove: new Set(),
++    };
++    holder[SANDBOX_KEY] = sandbox;
++    process.env.TMPDIR = root;
++    process.env.TEMP = root;
++    process.env.TMP = root;
++    process.env.GIT_CONFIG_GLOBAL = gitConfig;
++  }
++  if (options.beforeRemove !== undefined) {
++    sandbox.beforeRemove.add(options.beforeRemove);
++  }
++  sandbox.references += 1;
++  const owned = sandbox;
++  let released = false;
++  return async () => {
++    if (released) return;
++    released = true;
++    owned.references -= 1;
++    if (owned.references > 0) return;
++    if (holder[SANDBOX_KEY] === owned) delete holder[SANDBOX_KEY];
++    for (const key of SANDBOX_ENV_KEYS) {
++      const previous = owned.previous[key];
++      if (previous === undefined) delete process.env[key];
++      else process.env[key] = previous;
++    }
++    const errors: unknown[] = [];
++    for (const beforeRemove of owned.beforeRemove) {
++      try {
++        await beforeRemove(owned.root);
++      } catch (error) {
++        errors.push(error);
++      }
++    }
++    try {
++      rmSync(owned.root, {
++        recursive: true,
++        force: true,
++        maxRetries: 10,
++        retryDelay: 100,
++      });
++    } catch (error) {
++      errors.push(error);
++    }
++    if (errors.length === 1) throw errors[0];
++    if (errors.length > 1) {
++      throw new AggregateError(
++        errors,
++        `temp dir sandbox teardown failed for ${owned.root}`,
++      );
++    }
++  };
++}
++
++export default function setup(): () => Promise<void> {
++  return experimental_sandboxTempDir();
++}
 diff --git a/server.ts b/server.ts
 index 12a77d3b090bcc905a4d8e7b7667f2b1d025a8e8..7a259d86a84728e8bea245a6d88b8590a5511c61 100644
 --- a/server.ts
@@ -7664,10 +7988,10 @@ index 12a77d3b090bcc905a4d8e7b7667f2b1d025a8e8..7a259d86a84728e8bea245a6d88b8590
      },
 diff --git a/skills/claude-code-provider/SKILL.md b/skills/claude-code-provider/SKILL.md
 deleted file mode 100644
-index 0bd60871a701dbceab9d34b4d54f73e27ecbf85e..0000000000000000000000000000000000000000
+index a0248bfcb7fad8d099231a6eaa9a61a6e59cc891..0000000000000000000000000000000000000000
 --- a/skills/claude-code-provider/SKILL.md
 +++ /dev/null
-@@ -1,87 +0,0 @@
+@@ -1,88 +0,0 @@
 ----
 -name: claude-code-provider
 -description: "Configure or troubleshoot BB-specific Claude Code provider settings and session behavior."
@@ -7726,7 +8050,8 @@ index 0bd60871a701dbceab9d34b4d54f73e27ecbf85e..00000000000000000000000000000000
 -  existing rows keep their titles.
 -- bb passes only `BB_CLAUDE_CODE_EXECUTABLE` and `CLAUDE_CODE_OAUTH_TOKEN` to
 -  the CLI. Mint the token with `claude setup-token` for machines with no
--  interactive login.
+-  interactive login. That token cannot read plan usage, so Provider usage
+-  shows a usage error for Claude Code on that machine instead of its limits.
 -- Claude Code's own slash commands, including bundled skills such as
 -  `/simplify` and `/code-review`, appear in the composer's `/` menu,
 -  `bb project commands`, and `bb thread commands`. The provider reads them from
@@ -7757,10 +8082,10 @@ index 0bd60871a701dbceab9d34b4d54f73e27ecbf85e..00000000000000000000000000000000
 -the live conversation does not wait for reporting or restart because of it.
 diff --git a/skills/claude-code-telemetry/SKILL.md b/skills/claude-code-telemetry/SKILL.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..69d5caae34956f3b720c3a668f7a9d6ca9389a62
+index 0000000000000000000000000000000000000000..9f01ef6ea915a8d254f97fc0060db5afa023d280
 --- /dev/null
 +++ b/skills/claude-code-telemetry/SKILL.md
-@@ -0,0 +1,137 @@
+@@ -0,0 +1,138 @@
 +---
 +name: claude-code-telemetry
 +description: "Configure or troubleshoot the standalone Claude Code Telemetry provider and request usage."
@@ -7838,7 +8163,8 @@ index 0000000000000000000000000000000000000000..69d5caae34956f3b720c3a668f7a9d6c
 +  hosts ignore the description field; command execution is unaffected.
 +- bb passes only `BB_CLAUDE_CODE_EXECUTABLE` and `CLAUDE_CODE_OAUTH_TOKEN` to
 +  the CLI. Mint the token with `claude setup-token` for machines with no
-+  interactive login.
++  interactive login. That token cannot read plan usage, so Provider usage
++  shows a usage error for Claude Code on that machine instead of its limits.
 +- Claude Code's own slash commands, including bundled skills such as
 +  `/simplify` and `/code-review`, appear in the composer's `/` menu,
 +  `bb project commands`, and `bb thread commands`. The provider reads them from
@@ -7936,7 +8262,7 @@ index 16a30b869f43e95ccc91fe0cdf27fb77e39a14a3..7d8568b5424c79ef1c3fbfb493fa42de
    "turn/completed",
  ];
 diff --git a/src/bridge/__tests__/bridge.test.ts b/src/bridge/__tests__/bridge.test.ts
-index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd5ae4be1e 100644
+index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff01f337a3 100644
 --- a/src/bridge/__tests__/bridge.test.ts
 +++ b/src/bridge/__tests__/bridge.test.ts
 @@ -1,3 +1,4 @@
@@ -7961,7 +8287,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
      (event) => event.type === "turn/completed" && event.status === "failed",
    );
  }
-@@ -859,7 +859,7 @@ describe("bridge", () => {
+@@ -863,7 +863,7 @@ describe("bridge", () => {
            await vi.waitFor(() => {
              const events = assembleCapturedThreadEvents(
                bridge.messages,
@@ -7970,7 +8296,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
              );
              expect(
                events
-@@ -880,7 +880,7 @@ describe("bridge", () => {
+@@ -884,7 +884,7 @@ describe("bridge", () => {
          await vi.waitFor(() => {
            const events = assembleCapturedThreadEvents(
              bridge.messages,
@@ -7979,7 +8305,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
            );
            if (delayed) {
              const usage = events
-@@ -933,7 +933,7 @@ describe("bridge", () => {
+@@ -937,7 +937,7 @@ describe("bridge", () => {
          await vi.waitFor(() => {
            const events = assembleCapturedThreadEvents(
              bridge.messages,
@@ -7988,7 +8314,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
            );
            const usage = events
              .filter(
-@@ -960,7 +960,7 @@ describe("bridge", () => {
+@@ -964,7 +964,7 @@ describe("bridge", () => {
          await vi.waitFor(() => {
            const usageEvents = assembleCapturedThreadEvents(
              bridge.messages,
@@ -7997,7 +8323,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
            ).filter(
              (event) => event.type === "thread/contextWindowUsage/updated",
            );
-@@ -1342,7 +1342,7 @@ describe("bridge", () => {
+@@ -1346,7 +1346,7 @@ describe("bridge", () => {
        expect(reports[1].close).toHaveBeenCalledOnce();
        expect(reports).toHaveLength(3);
        expect(
@@ -8006,7 +8332,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
            (event) => event.type === "turn/completed",
          ),
        ).toHaveLength(2);
-@@ -1380,7 +1380,7 @@ describe("bridge", () => {
+@@ -1384,7 +1384,7 @@ describe("bridge", () => {
      });
      const threadId = "thread-provider-commands";
      const providerCommandStates = () =>
@@ -8015,7 +8341,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
          (event) =>
            event.type === "thread/extensionState/updated" &&
            event.kind === "bb/provider-commands"
-@@ -1511,7 +1511,7 @@ describe("bridge", () => {
+@@ -1515,7 +1515,7 @@ describe("bridge", () => {
  
      try {
        bridge.sendRequest(1, "commands/list", {
@@ -8024,7 +8350,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
          cwd: "/tmp/commands-project",
        });
        const response = await bridge.waitForResponse(1);
-@@ -1521,7 +1521,10 @@ describe("bridge", () => {
+@@ -1525,7 +1525,10 @@ describe("bridge", () => {
        });
        expect(queryMock).toHaveBeenCalledWith({
          prompt: expect.anything(),
@@ -8036,7 +8362,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
        });
        expect(close).toHaveBeenCalledOnce();
      } finally {
-@@ -1567,6 +1570,79 @@ describe("bridge", () => {
+@@ -1571,6 +1574,79 @@ describe("bridge", () => {
      }
    });
  
@@ -8116,7 +8442,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
    it("lists models with each request's contributed environment", async () => {
      const bridge = createBridgeJsonRpcTestHarness(handleLine);
      queryMock.mockImplementation(() => ({
-@@ -1666,6 +1742,7 @@ describe("bridge", () => {
+@@ -1670,6 +1746,7 @@ describe("bridge", () => {
            permissionEscalation: "ask",
            instructions: "test",
            envVars: { CLAUDE_CONFIG_DIR: projectConfigDir },
@@ -8124,7 +8450,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
            providerOptions: {
              workflowsEnabled: false,
            },
-@@ -1687,7 +1764,7 @@ describe("bridge", () => {
+@@ -1691,7 +1768,7 @@ describe("bridge", () => {
        expect(forkedTranscript).not.toContain("discarded follow-up");
        expect(queryMock).toHaveBeenLastCalledWith(
          expect.objectContaining({
@@ -8133,7 +8459,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
          }),
        );
      } finally {
-@@ -3932,6 +4009,15 @@ describe("bridge", () => {
+@@ -3936,6 +4013,15 @@ describe("bridge", () => {
          bridge.messages.some((message) => isApprovalInteraction(message)),
        ).toBe(false);
  
@@ -8149,7 +8475,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
        await stopBridgeThread({ bridge, queries, threadId });
      } finally {
        bridge.restore();
-@@ -4078,6 +4164,15 @@ describe("bridge", () => {
+@@ -4082,6 +4168,15 @@ describe("bridge", () => {
          bridge.messages.some((message) => isUserQuestionInteraction(message)),
        ).toBe(false);
  
@@ -8165,7 +8491,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
        await stopBridgeThread({ bridge, queries, threadId });
      } finally {
        bridge.restore();
-@@ -4120,6 +4215,15 @@ describe("bridge", () => {
+@@ -4124,6 +4219,15 @@ describe("bridge", () => {
          toolUseID,
        });
  
@@ -8181,7 +8507,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
        await stopBridgeThread({ bridge, queries, threadId });
      } finally {
        bridge.restore();
-@@ -4160,6 +4264,15 @@ describe("bridge", () => {
+@@ -4164,6 +4268,15 @@ describe("bridge", () => {
          toolUseID,
        });
  
@@ -8197,7 +8523,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
        await stopBridgeThread({ bridge, queries, threadId });
      } finally {
        bridge.restore();
-@@ -4202,6 +4315,15 @@ describe("bridge", () => {
+@@ -4206,6 +4319,15 @@ describe("bridge", () => {
          toolUseID,
        });
  
@@ -8213,7 +8539,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
        await stopBridgeThread({ bridge, queries, threadId });
      } finally {
        bridge.restore();
-@@ -4523,6 +4645,7 @@ describe("bridge", () => {
+@@ -4527,6 +4649,7 @@ describe("bridge", () => {
        queries.push(query);
        return query;
      });
@@ -8221,7 +8547,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
      const rootsDir = mkdtempSync(join(tmpdir(), "bb-claude-roots-"));
      const worktreeGitDir = join(rootsDir, "worktrees", "bb13");
      const objectsDir = join(rootsDir, "objects");
-@@ -4582,6 +4705,65 @@ describe("bridge", () => {
+@@ -4586,6 +4709,65 @@ describe("bridge", () => {
      }
    });
  
@@ -8287,7 +8613,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
    it("passes thread/resume additional workspace-write roots to Claude SDK options", async () => {
      const bridge = createBridgeJsonRpcTestHarness(handleLine);
      const queries: ControlledClaudeQuery[] = [];
-@@ -4644,65 +4826,6 @@ describe("bridge", () => {
+@@ -4648,65 +4830,6 @@ describe("bridge", () => {
      }
    });
  
@@ -8353,7 +8679,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
    it("returns an existing live same-provider thread/resume session", async () => {
      const bridge = createBridgeJsonRpcTestHarness(handleLine);
      const queries: ControlledClaudeQuery[] = [];
-@@ -6192,7 +6315,7 @@ describe("bridge", () => {
+@@ -6196,7 +6319,7 @@ describe("bridge", () => {
        await bridge.flushWork();
  
        expect(
@@ -8362,7 +8688,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
            (event) => {
              const item =
                event.type === "item/started" ||
-@@ -6238,6 +6361,23 @@ describe("bridge", () => {
+@@ -6242,6 +6365,23 @@ describe("bridge", () => {
      }
    });
  
@@ -8386,7 +8712,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
    it("stops one background command through the Claude SDK", async () => {
      const bridge = createBridgeJsonRpcTestHarness(handleLine);
      const queries: ControlledClaudeQuery[] = [];
-@@ -6726,7 +6866,7 @@ describe("bridge", () => {
+@@ -6730,7 +6870,7 @@ describe("bridge", () => {
  
          expect(bridge.hasResponse(2)).toBe(false);
          expect(
@@ -8395,7 +8721,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
              (event) => event.type === "turn/started",
            ),
          ).toBe(false);
-@@ -6739,7 +6879,7 @@ describe("bridge", () => {
+@@ -6743,7 +6883,7 @@ describe("bridge", () => {
  
          const events = assembleCapturedThreadEvents(
            bridge.messages,
@@ -8404,7 +8730,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
          );
          const started = events.find((event) => event.type === "turn/started");
          expect(started).toBeDefined();
-@@ -6774,7 +6914,7 @@ describe("bridge", () => {
+@@ -6778,7 +6918,7 @@ describe("bridge", () => {
            await bridge.waitForResponse(3);
            const steered = assembleCapturedThreadEvents(
              bridge.messages,
@@ -8413,7 +8739,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
            );
            expect(
              steered.filter((event) => event.type === "turn/started"),
-@@ -6792,7 +6932,7 @@ describe("bridge", () => {
+@@ -6796,7 +6936,7 @@ describe("bridge", () => {
          await stopBridgeThread({ bridge, queries, threadId });
          const stopped = assembleCapturedThreadEvents(
            bridge.messages,
@@ -8422,7 +8748,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
          );
          expect(stopped).toContainEqual(
            expect.objectContaining({
-@@ -6893,7 +7033,7 @@ describe("bridge", () => {
+@@ -6898,7 +7038,7 @@ describe("bridge", () => {
      function turnEvents(bridge: BridgeJsonRpcTestHarness) {
        const events = assembleCapturedThreadEvents(
          bridge.messages,
@@ -8431,7 +8757,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
        );
        return {
          completed: events.filter((event) => event.type === "turn/completed"),
-@@ -7570,7 +7710,7 @@ describe("canonical model context-window hint", () => {
+@@ -7575,7 +7715,7 @@ describe("canonical model context-window hint", () => {
  
        const contextWindowEvents = assembleCapturedThreadEvents(
          bridge.messages,
@@ -8440,7 +8766,7 @@ index a641e86e00fcecd2f69418d6f2bb9c7c8e80b4bc..872c5c8e5a559bef2da466cbe34904fd
        ).filter(
          (
            event,
-@@ -7586,7 +7726,7 @@ describe("canonical model context-window hint", () => {
+@@ -7591,7 +7731,7 @@ describe("canonical model context-window hint", () => {
  
        const tokenUsageEvents = assembleCapturedThreadEvents(
          bridge.messages,
@@ -8803,7 +9129,7 @@ index 1f014b194f47a97d00e0a6d59cb8efb2ea2f17ba..dc0f3311f917a00709a1adef3a73c122
  export const PROVIDER_COMMANDS_STATE_KIND = "bb/provider-commands";
  
 diff --git a/src/bridge/provider-maintenance.account.test.ts b/src/bridge/provider-maintenance.account.test.ts
-index 036aa0a2c6d844911698fc96007de8d35e112966..73df41e2ac57e4b76940dbe175f5f8200360b2ca 100644
+index 21860c636e5e899b0ba44b283ecc1181986a7c4e..716fcee22bef6fbf107dd24b61a7f1f64fe02bf2 100644
 --- a/src/bridge/provider-maintenance.account.test.ts
 +++ b/src/bridge/provider-maintenance.account.test.ts
 @@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
@@ -8873,9 +9199,9 @@ index 036aa0a2c6d844911698fc96007de8d35e112966..73df41e2ac57e4b76940dbe175f5f820
 +    expect(state.files).toEqual(Array(2).fill(path.join(env.CLAUDE_CONFIG_DIR, ".claude.json")));
 +  });
 +
-   it.each([
-     ["Claude Code has no usable login", signedOut, true],
-     ["plan limits do not apply to the login", signedIn, false],
+   it.each([true, false])(
+     "reports usage as signed out when Claude Code has no usable login (rate limits available: %s)",
+     async (rateLimitsAvailable) => {
 diff --git a/src/bridge/provider-maintenance.installation.test.ts b/src/bridge/provider-maintenance.installation.test.ts
 index 64ee75b4cdd14470d0ea4e040436b3d9785a2295..fa1fe97ff4edc07e18b2fd3a0f6ad2926e77839a 100644
 --- a/src/bridge/provider-maintenance.installation.test.ts
@@ -8932,7 +9258,7 @@ index 473cdb6f487319a5b2c89efb7251adb45eb834a2..403528c4bb4ac99eaa9523a6a0583d0f
      const account = {
        email: "claude@example.com",
 diff --git a/src/bridge/provider-maintenance.ts b/src/bridge/provider-maintenance.ts
-index 1f7217cd7be3e399ee13408fe4e3cab940fc88a7..0561d8505e02f060e4327be4ad2af597a37b78c8 100644
+index bf05b3d41127eeb12f442bbed947329c274e3f34..9c44abebcc58927534e88a971627c9bc52180876 100644
 --- a/src/bridge/provider-maintenance.ts
 +++ b/src/bridge/provider-maintenance.ts
 @@ -1,3 +1,9 @@
@@ -10130,7 +10456,7 @@ index 17ab25673bb3fa0898e243335deff44ebb388b30..0dc29f9a8cfda6ec69da73831ee16058
      textDeltaFlushMs: 0,
    });
 diff --git a/src/delta-translation.test.ts b/src/delta-translation.test.ts
-index d8a62a1b1a991af1fe75efec65002d21bad80d7d..b32a6e047ef004da06c79e608e6cf2a7616565fe 100644
+index a333423a2515d63ced44ec268adbaa02c765a8e9..97f28b62d4464d6df7e58e6207502b239f1fc30f 100644
 --- a/src/delta-translation.test.ts
 +++ b/src/delta-translation.test.ts
 @@ -1240,7 +1240,7 @@ describe("claude unhandled and ignored events", () => {
@@ -10151,7 +10477,7 @@ index d8a62a1b1a991af1fe75efec65002d21bad80d7d..b32a6e047ef004da06c79e608e6cf2a7
          rawType: "sdk/result",
          scope: threadScope(),
          rawEvent: expect.objectContaining({
-@@ -1987,7 +1987,7 @@ describe("claude error translation", () => {
+@@ -1989,7 +1989,7 @@ describe("claude error translation", () => {
          type: "provider/rateLimits/updated",
          scope: threadScope(),
          rateLimits: expect.objectContaining({
@@ -10458,6 +10784,40 @@ index 639f261a2e925f910b1dca49dcca7f4f86c97048..dbcbc9da814f90ca280b12fc3892e865
        threadId: "bb-thread-1",
      });
  
+diff --git a/src/fixtures/vitest-sandbox/undisposed-host.fixture.ts b/src/fixtures/vitest-sandbox/undisposed-host.fixture.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..7443bf2aa59c0b96a04045058ecf423203bf8229
+--- /dev/null
++++ b/src/fixtures/vitest-sandbox/undisposed-host.fixture.ts
+@@ -0,0 +1,13 @@
++import { readdirSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { expect, it } from "vitest";
++import { createFakePluginHost } from "@get-bb/plugin-sdk/testing";
++
++it("opens a fake host database and never disposes the host", () => {
++  createFakePluginHost().bb.storage.database();
++  expect(
++    readdirSync(tmpdir()).some((name) =>
++      name.startsWith("bb-fake-plugin-host-"),
++    ),
++  ).toBe(true);
++});
+diff --git a/src/fixtures/vitest-sandbox/vitest.config.mjs b/src/fixtures/vitest-sandbox/vitest.config.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..bf9038b01c4092bb49fa5d41d5967ac3f9b38729
+--- /dev/null
++++ b/src/fixtures/vitest-sandbox/vitest.config.mjs
+@@ -0,0 +1,9 @@
++const globalSetup = process.env.BB_FIXTURE_GLOBAL_SETUP;
++
++export default {
++  test: {
++    include: ["*.fixture.ts"],
++    pool: "forks",
++    globalSetup: globalSetup ? [globalSetup] : [],
++  },
++};
 diff --git a/src/http-error-compat.test.ts b/src/http-error-compat.test.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..d67ac95b4f7b5f990b2ea08058c52167a0136406
@@ -11912,7 +12272,7 @@ index 0000000000000000000000000000000000000000..b59eb4f1af0267fc2d7acd30151f2cd9
 +}
 diff --git a/src/public-sdk.test.ts b/src/public-sdk.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..f0cf6fdb449e1e230ec6cf669c1d7aa0e88c4274
+index 0000000000000000000000000000000000000000..55907952bbf85f36a8615a0e1964216f0477b5cc
 --- /dev/null
 +++ b/src/public-sdk.test.ts
 @@ -0,0 +1,13 @@
@@ -11924,7 +12284,7 @@ index 0000000000000000000000000000000000000000..f0cf6fdb449e1e230ec6cf669c1d7aa0
 +    allow: [/^(?:react|react-dom)(?:\/|$)/, /^@testing-library\//,
 +      /^@radix-ui\/react-(?:slot|checkbox|label|radio-group)$/,
 +      /^(?:class-variance-authority|clsx|tailwind-merge)$/, /^@anthropic-ai\//, /^@modelcontextprotocol\//, /^vitest(?:\/|$)/,
-+      /^@get-bb\/plugin-sdk\/(?:process|provider-bridge\/testing)$/],
++      /^@get-bb\/plugin-sdk\/(?:process|testing|provider-bridge\/testing)$/],
 +  });
 +  expect(result.violations).toEqual([]);
 +  expect(result.privateDependencies).toEqual([]);
@@ -12641,6 +13001,303 @@ index 0000000000000000000000000000000000000000..56aac2e932f44e52922ebbf28e37811b
 +  }
 +  return value.slice(0, end);
 +}
+diff --git a/src/vitest-global-setup.test.ts b/src/vitest-global-setup.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..124c0d276cac1c8415d44ec7bcbe7691fb4ee74b
+--- /dev/null
++++ b/src/vitest-global-setup.test.ts
+@@ -0,0 +1,291 @@
++import { spawn } from "node:child_process";
++import {
++  mkdtempSync,
++  readdirSync,
++  readFileSync,
++  rmSync,
++  writeFileSync,
++} from "node:fs";
++import { createRequire } from "node:module";
++import { tmpdir } from "node:os";
++import { dirname, join } from "node:path";
++import { fileURLToPath } from "node:url";
++import { afterEach, describe, expect, it } from "vitest";
++import setup, { experimental_sandboxTempDir } from "../scripts/vitest-global-setup.js";
++
++const SANDBOX_ENV_KEYS = [
++  "TMPDIR",
++  "TEMP",
++  "TMP",
++  "GIT_CONFIG_GLOBAL",
++] as const;
++const fixtureDir = fileURLToPath(
++  new URL("./fixtures/vitest-sandbox/", import.meta.url),
++);
++const setupModule = fileURLToPath(
++  new URL("../scripts/vitest-global-setup.ts", import.meta.url),
++);
++const vitestBin = join(
++  dirname(createRequire(import.meta.url).resolve("vitest/package.json")),
++  "vitest.mjs",
++);
++
++const tempDirs: string[] = [];
++const savedEnv = SANDBOX_ENV_KEYS.map((key) => [key, process.env[key]]);
++
++afterEach(() => {
++  for (const [key, value] of savedEnv) {
++    if (value === undefined) delete process.env[key!];
++    else process.env[key!] = value;
++  }
++  for (const dir of tempDirs.splice(0)) {
++    rmSync(dir, { recursive: true, force: true });
++  }
++});
++
++function freshTmp(): string {
++  const dir = mkdtempSync(join(tmpdir(), "bb-vitest-setup-test-"));
++  tempDirs.push(dir);
++  return dir;
++}
++
++function pointTempEnvAt(dir: string): void {
++  for (const key of ["TMPDIR", "TEMP", "TMP"] as const) process.env[key] = dir;
++}
++
++function runFixture(
++  tmp: string,
++  globalSetup: string | null,
++): Promise<{ code: number | null; output: string }> {
++  return new Promise((resolve, reject) => {
++    const child = spawn(
++      process.execPath,
++      [vitestBin, "run", "--root", fixtureDir, "--config", "vitest.config.mjs"],
++      {
++        cwd: fixtureDir,
++        env: {
++          ...process.env,
++          TMPDIR: tmp,
++          TEMP: tmp,
++          TMP: tmp,
++          BB_FIXTURE_GLOBAL_SETUP: globalSetup ?? "",
++        },
++        stdio: ["ignore", "pipe", "pipe"],
++      },
++    );
++    let output = "";
++    child.stdout.setEncoding("utf8");
++    child.stderr.setEncoding("utf8");
++    child.stdout.on("data", (chunk: string) => {
++      output += chunk;
++    });
++    child.stderr.on("data", (chunk: string) => {
++      output += chunk;
++    });
++    child.once("error", reject);
++    child.once("close", (code) => resolve({ code, output }));
++  });
++}
++
++describe("experimental_sandboxTempDir", { timeout: 30_000 }, () => {
++  it("runs as the module's default Vitest globalSetup", async () => {
++    const outer = freshTmp();
++    pointTempEnvAt(outer);
++    const teardown = setup();
++    expect(dirname(process.env.TMPDIR!)).toBe(outer);
++    await teardown();
++    expect(process.env.TMPDIR).toBe(outer);
++    expect(readdirSync(outer)).toEqual([]);
++  });
++
++  it("runs beforeRemove with the sandbox path before deleting it", async () => {
++    const outer = freshTmp();
++    pointTempEnvAt(outer);
++    const seen: string[] = [];
++    const teardown = experimental_sandboxTempDir({
++      beforeRemove: (sandboxPath) => {
++        seen.push(sandboxPath);
++        expect(readdirSync(outer)).toHaveLength(1);
++        expect(process.env.TMPDIR).toBe(outer);
++      },
++    });
++    const sandbox = process.env.TMPDIR;
++    await teardown();
++    expect(seen).toEqual([sandbox]);
++    expect(readdirSync(outer)).toEqual([]);
++  });
++
++  it("points every temp dir variable at one sandbox, then restores them and removes it", async () => {
++    const outer = freshTmp();
++    pointTempEnvAt(outer);
++    delete process.env.TMP;
++
++    const teardown = experimental_sandboxTempDir();
++    const sandbox = process.env.TMPDIR!;
++    expect(dirname(sandbox)).toBe(outer);
++    expect(process.env.TEMP).toBe(sandbox);
++    expect(process.env.TMP).toBe(sandbox);
++    writeFileSync(join(tmpdir(), "left-by-a-test"), "");
++
++    await teardown();
++    expect(process.env.TMPDIR).toBe(outer);
++    expect(process.env.TEMP).toBe(outer);
++    expect(process.env.TMP).toBeUndefined();
++    expect(readdirSync(outer)).toEqual([]);
++  });
++
++  it("gives Git an empty global config inside the sandbox, then restores the outer one", async () => {
++    const outer = freshTmp();
++    pointTempEnvAt(outer);
++    const outerConfig = join(outer, "signing.gitconfig");
++    writeFileSync(outerConfig, "[commit]\n gpgsign = true\n");
++    process.env.GIT_CONFIG_GLOBAL = outerConfig;
++
++    const teardown = experimental_sandboxTempDir();
++    const sandbox = process.env.TMPDIR!;
++    expect(process.env.GIT_CONFIG_GLOBAL).toBe(join(sandbox, "gitconfig"));
++    expect(readFileSync(process.env.GIT_CONFIG_GLOBAL!, "utf8")).toBe("");
++
++    await teardown();
++    expect(process.env.GIT_CONFIG_GLOBAL).toBe(outerConfig);
++    expect(readdirSync(outer)).toEqual(["signing.gitconfig"]);
++  });
++
++  it("runs every beforeRemove and removes the sandbox when a callback throws", async () => {
++    const outer = freshTmp();
++    pointTempEnvAt(outer);
++    const ran: string[] = [];
++    const failure = new Error("sweep failed");
++    const first = experimental_sandboxTempDir({
++      beforeRemove: () => {
++        ran.push("first");
++        throw failure;
++      },
++    });
++    const second = experimental_sandboxTempDir({
++      beforeRemove: () => {
++        ran.push("second");
++      },
++    });
++    await first();
++    await expect(second()).rejects.toBe(failure);
++    expect(ran).toEqual(["first", "second"]);
++    expect(readdirSync(outer)).toEqual([]);
++    expect(process.env.TMPDIR).toBe(outer);
++  });
++
++  it("reports every teardown failure together", async () => {
++    const outer = freshTmp();
++    pointTempEnvAt(outer);
++    const first = experimental_sandboxTempDir({
++      beforeRemove: () => {
++        throw new Error("first sweep failed");
++      },
++    });
++    const second = experimental_sandboxTempDir({
++      beforeRemove: () => {
++        throw new Error("second sweep failed");
++      },
++    });
++    await first();
++    const error = await second().then(
++      () => null,
++      (caught: unknown) => caught,
++    );
++    expect(error).toBeInstanceOf(AggregateError);
++    expect(
++      (error as AggregateError).errors.map(
++        (inner: unknown) => (inner as Error).message,
++      ),
++    ).toEqual(["first sweep failed", "second sweep failed"]);
++    expect(readdirSync(outer)).toEqual([]);
++  });
++
++  it("allocates and exports an absolute sandbox when TMPDIR is relative", async () => {
++    const cwd = freshTmp();
++    const sibling = freshTmp();
++    const script = `
++      import { existsSync, mkdirSync } from "node:fs";
++      import { isAbsolute } from "node:path";
++      process.chdir(${JSON.stringify(cwd)});
++      mkdirSync("temp");
++      const { default: setup } = await import(${JSON.stringify(
++        new URL("../scripts/vitest-global-setup.ts", import.meta.url).href,
++      )});
++      const teardown = setup();
++      const sandbox = process.env.TMPDIR;
++      console.log("absolute:" + isAbsolute(sandbox));
++      process.chdir(${JSON.stringify(sibling)});
++      await teardown();
++      console.log("removed:" + !existsSync(sandbox));
++    `;
++    const result = await new Promise<{ code: number | null; output: string }>(
++      (resolvePromise, reject) => {
++        const child = spawn(
++          process.execPath,
++          ["--experimental-strip-types", "--input-type=module", "-e", script],
++          {
++            env: { ...process.env, TMPDIR: "temp", TEMP: "temp", TMP: "temp" },
++            stdio: ["ignore", "pipe", "pipe"],
++          },
++        );
++        let output = "";
++        child.stdout.setEncoding("utf8");
++        child.stderr.setEncoding("utf8");
++        child.stdout.on("data", (chunk: string) => {
++          output += chunk;
++        });
++        child.stderr.on("data", (chunk: string) => {
++          output += chunk;
++        });
++        child.once("error", reject);
++        child.once("close", (code) => resolvePromise({ code, output }));
++      },
++    );
++    expect(result.output.trim().split("\n")).toEqual([
++      "absolute:true",
++      "removed:true",
++    ]);
++    expect(result.code).toBe(0);
++    expect(
++      readdirSync(join(cwd, "temp")).filter((name) =>
++        name.startsWith("bb-vt-"),
++      ),
++    ).toEqual([]);
++  });
++
++  it("keeps a shared sandbox until the last nested setup tears down", async () => {
++    const outer = freshTmp();
++    pointTempEnvAt(outer);
++
++    const first = experimental_sandboxTempDir();
++    const sandbox = process.env.TMPDIR;
++    const second = experimental_sandboxTempDir();
++    expect(process.env.TMPDIR).toBe(sandbox);
++
++    await first();
++    await first();
++    expect(process.env.TMPDIR).toBe(sandbox);
++    expect(readdirSync(outer)).toHaveLength(1);
++
++    await second();
++    expect(process.env.TMPDIR).toBe(outer);
++    expect(readdirSync(outer)).toEqual([]);
++  });
++
++  it("removes fake host storage that a stopped Vitest worker leaves behind", async () => {
++    const withoutSetup = freshTmp();
++    const control = await runFixture(withoutSetup, null);
++    expect(control.code, control.output).toBe(0);
++    expect(
++      readdirSync(withoutSetup).filter((name) =>
++        name.startsWith("bb-fake-plugin-host-"),
++      ),
++    ).toHaveLength(1);
++
++    const withSetup = freshTmp();
++    const sandboxed = await runFixture(withSetup, setupModule);
++    expect(sandboxed.code, sandboxed.output).toBe(0);
++    expect(readdirSync(withSetup)).toEqual([]);
++  }, 60_000);
++});
 diff --git a/tsconfig.json b/tsconfig.json
 index c5f2fe24eda95121fe554d1de55b6e98fcb3b0e1..acf212ef6247b966a0c7930570026a6fdadd0a33 100644
 --- a/tsconfig.json
@@ -12682,12 +13339,15 @@ index c5f2fe24eda95121fe554d1de55b6e98fcb3b0e1..acf212ef6247b966a0c7930570026a6f
 +  ]
  }
 diff --git a/vitest.config.ts b/vitest.config.ts
-index d7ae8744f403877d2f861ab45cce7b3e31fc29eb..deb4c2b841775adb8cd9e82a635b03dd0830fd62 100644
+index 8244a5511a95f9444679256bd2b9827d1bcaa1e9..3ef7de5aa723a083b9a4276f4ce1999ea519b8d7 100644
 --- a/vitest.config.ts
 +++ b/vitest.config.ts
-@@ -4,7 +4,7 @@ export default defineConfig({
+@@ -3,9 +3,9 @@ import { defineConfig } from "vitest/config";
+ export default defineConfig({
    resolve: { tsconfigPaths: true },
    test: {
+-    globalSetup: ["@get-bb/plugin-sdk/testing/vitest-global-setup"],
++    globalSetup: ["./scripts/vitest-global-setup.ts"],
      silent: "passed-only",
 -    name: "bb-plugin-provider-claude-code",
 +    name: "bb-plugin-claude-code-telemetry",
