@@ -858,3 +858,67 @@ No live Claude requests, live remote pool session, live browser/card checks,
 plugin reload, host update, automation creation, worker agents, or push occurred.
 The opt-in live SDK test remained disabled. The local integration commit uses
 per-command disabled signing without changing persistent Git settings.
+
+## Tooling, formatting, and test cleanup sync, 2026-12-06
+
+Before editing, the checkout was clean at dispatched HEAD
+`7fd62def04287e66a5af280d14e527ddd50cd100`, and `UPSTREAM_COMMIT` matched
+`90e46f784fa524e2f5215c8c865bbf67521e81c6`. GitHub history pinned to target
+`b007ffd1864ca7d877c79addbd0f910a79862e44` confirms all five dispatched provider
+commits in order; compare confirms the old baseline is the merge base.
+Every provider file from all six exact archives was compared, and each ordered
+changed-file set matches the paginated GitHub commit file list. All provider
+changes are imported, with standalone dependency and skill-path adaptations.
+Changed production/test files match the target, apart from the preserved fork
+provider identity in server tests. Upstream package version remains 0.1.0;
+revision increases once from 19 to `0.1.0-telemetry.20+upstream.b007ffd`.
+Both root lockfile versions, baseline links, import notes and exact source
+checksum are updated (102 target files; see UPSTREAM.md).
+
+The first suite ran 581 passing tests but failed because patch application
+left the upstream-deleted context-hint test file empty. The empty file was
+removed as upstream intended, then the complete suite was rerun successfully.
+No test was skipped to bypass the failure. The 19-case reduction from the
+previous release is exactly upstream's selected presentation, context-hint and
+settings test cleanup; all extra fork regressions remain.
+
+Final automated checks:
+
+- `npm run typecheck`: passed with the deliberate Plugin SDK 0.6.214 pin.
+- `npm test`: 581 passed, 1 opt-in live SDK test skipped (41 files passed,
+  1 skipped) on Vitest 5.1.2. Includes fork telemetry, cache-write lifetimes,
+  TTL/tooltips, bridge conformance/calibration, elicitation, public SDK import
+  checks and all ten vendored temp sandbox helper regressions. The nested
+  real-Vitest undisposed-host fixture also passed on the updated tooling.
+- `npm run lint:type-aware`: passed, including typecheck and oxlint-tsgolint
+  7.0.2009's stricter meaningless-void rule with the targeted upstream comment.
+- `npm run build`: passed for server, host and frontend on BB 0.51.0. Its
+  informational warning reports plugin SDK 0.6.214 versus build-host SDK
+  0.6.216; no dependency repinning occurred. All three artifact metadata files
+  retain ID `claude-code-telemetry` and the new version, matching package.json
+  and both root lockfile versions.
+- `npm install`: resolved Vitest 5.1.2, explicit Vite 8.4.1, better-sqlite3
+  13.0.3, @types/better-sqlite3 9.6.0 and oxlint-tsgolint 7.0.2009; audit reports
+  zero vulnerabilities. The lockfile updates their development tooling trees.
+  npm warned about SDK 0.6.214's old optional SQLite types peer range;
+  `npm ci --dry-run --ignore-scripts` passed without a peer-resolution failure.
+- A fresh Node process opened and queried an in-memory better-sqlite3 database
+  successfully, reporting SQLite 3.53.4; no native rebuild was needed.
+- Both comparison patches regenerated against the exact target archive.
+  Generator `--check` verifies freshness, application and every resulting file.
+- Working-tree and staged `git diff --check`: passed.
+
+No new host, SDK, wire protocol, runtime dependency or Claude CLI requirement
+is introduced. Plugin SDK pin and floor remain 0.6.214. The pinned SDK's SQLite
+types optional peer metadata predates upstream's widening to include ^9.6.0;
+upstream reports byte-identical type declarations, and local typecheck and
+SDK fake-host database tests pass with the new types. This packaging warning
+does not justify an unrelated SDK upgrade. The database upgrade affects local
+development/testing only, not the BB host's runtime database. Existing host/UI
+and Account Pooler compatibility requirements in UPSTREAM.md remain in effect.
+No older-host runtime compatibility or live behavior was newly certified.
+
+No live Claude requests, live browser/card checks, Windows native checks,
+plugin reload, host update, automation creation, worker agents, or push occurred.
+The opt-in live test remained disabled. The local integration commit uses
+per-command disabled signing without changing persistent Git settings.

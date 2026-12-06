@@ -14,20 +14,20 @@ instructions to reproduce and verify them.
 
 The package version follows
 `<upstream-provider-version>-telemetry.<revision>+upstream.<short-sha>`.
-The current version is `0.1.0-telemetry.19+upstream.90e46f7`:
+The current version is `0.1.0-telemetry.20+upstream.b007ffd`:
 
 - `0.1.0` is the upstream BB provider package version, not the Claude Code CLI
   or Agent SDK version.
-- `telemetry.19` is this fork's release revision. Increment it for every release,
+- `telemetry.20` is this fork's release revision. Increment it for every release,
   including local fixes and upstream imports, even if upstream stays at `0.1.0`.
-- `upstream.90e46f7` identifies the latest fully imported upstream baseline.
+- `upstream.b007ffd` identifies the latest fully imported upstream baseline.
   Use the first seven characters of its commit SHA; keep the full SHA and
   import date below and in the comparison-patch generator.
 
 This is valid SemVer. Build metadata after `+` does not affect version ordering;
 `telemetry.<revision>` determines the order of fork releases for the same base.
 A local fix after this release would be
-`0.1.0-telemetry.20+upstream.90e46f7`. A later upstream import would increment the
+`0.1.0-telemetry.21+upstream.b007ffd`. A later upstream import would increment the
 revision again and replace the SHA with the newly imported baseline.
 
 ## Imported upstream fixes
@@ -682,6 +682,63 @@ it during nested-pool isolation. This standalone provider forwards supplied
 headers but cannot generate that external plugin's routing credentials.
 The usage and noise fixes require no new host API. Existing SDK-floor, MCP
 notice, context UI, and other host limitations above still apply.
+
+Provider identity, request telemetry, cache-write lifetime breakdown, per-thread
+TTL and tooltips, standalone packaging, and fork regressions are preserved.
+No live Claude requests, plugin reload, host update, automation creation,
+worker agents, or push were performed.
+
+## Tooling, formatting, and test cleanup sync, 2026-12-06
+
+Imported all five provider commits after `90e46f7`, oldest first, through
+[`b007ffd`](https://github.com/get-bb/bb/commit/b007ffd1864ca7d877c79addbd0f910a79862e44):
+
+- [`7d9715a`](https://github.com/get-bb/bb/commit/7d9715a9b0f6c5d9b9d49f7608e2c11ff81bd569)
+  (2026-12-05), "Bump oxlint-tsgolint to 7.0.2009 with targeted no-meaningless-void-operator disables (#8838)":
+  retain the intentionally unused MCP prompt binding with the exact targeted
+  lint explanation; raise the standalone oxlint-tsgolint minimum to 7.0.2009.
+- [`942e512`](https://github.com/get-bb/bb/commit/942e5129314fd5ec33eaba7f318919fc4a06ccb1)
+  (2026-12-05), "Bump oxfmt to 0.81 and reformat (#8842)":
+  import the skill instruction indentation and skill-link conditional layout.
+  The standalone package has no oxfmt dependency to upgrade.
+- [`d14447c`](https://github.com/get-bb/bb/commit/d14447c92055727a2997eb1c973ce7ca1a1c9e6e)
+  (2026-12-05), "Upgrade vitest to 5.1 (#8863)":
+  upgrade Vitest to ^5.1.2 and declare its Vite ^8.4.1 peer explicitly for
+  standalone installation. No removed sequential APIs occur in this fork.
+- [`fc1ae5b`](https://github.com/get-bb/bb/commit/fc1ae5b3dc55ba582002feec8c7495faa3be47cc)
+  (2026-12-05), "Upgrade better-sqlite3 to 13 and @types/better-sqlite3 to 9 across the workspace (#8868)":
+  upgrade the development/test database to 13.0.3 and its types to ^9.6.0.
+- [`b007ffd`](https://github.com/get-bb/bb/commit/b007ffd1864ca7d877c79addbd0f910a79862e44)
+  (2026-12-06), "Delete about 2,700 low-signal tests picked by a Haiku swarm (#8910)":
+  remove the upstream-selected presentation, context-hint and default-setting
+  tests (19 executed cases). Fork-specific coverage and all remaining upstream
+  regressions are retained; no production behavior is removed.
+
+The initial checkout was clean at dispatched HEAD
+`7fd62def04287e66a5af280d14e527ddd50cd100`, with the expected imported baseline.
+GitHub history pinned to the target confirms precisely these five commits;
+compare confirms baseline ancestry. Every provider file from all six exact
+archives was compared, and each ordered changed-file set matches the paginated
+GitHub commit file list. Patches were applied in order without replacing fork
+files wholesale. The upstream package remains `0.1.0`; revision increases once
+from 19 to `0.1.0-telemetry.20+upstream.b007ffd`. The full imported baseline is
+`b007ffd1864ca7d877c79addbd0f910a79862e44`; its 102 provider files have generator
+`digest()` SHA-256
+`4ee7f6182a78eea74352cdabe89e8e114fee546e37735d7a4fbbbd70596cda73`.
+
+### SDK, host, and standalone packaging
+
+No new runtime dependency, BB host API, Plugin SDK API, wire protocol or Claude
+CLI minimum is introduced. Plugin SDK pin and host floor remain 0.6.214.
+The pinned SDK's optional @types/better-sqlite3 peer still declares ^7.6.12,
+so npm install warns when resolving 9.6.0. Upstream confirms 9.6.0's declaration
+file is byte-identical to 7.6.13; only package metadata and minimum TypeScript
+5.6 changed. This fork's TypeScript satisfies that minimum. The SDK's upstream
+peer widening is packaging metadata, not a required new API; no SDK repinning
+was performed. Existing host/UI and external Account Pooler limitations remain.
+SQLite 13.0.3 is a development/test dependency with packaged N-API prebuilds;
+this standalone import does not replace the host's runtime database.
+The vendored Vitest sandbox helper and all its regressions remain in place.
 
 Provider identity, request telemetry, cache-write lifetime breakdown, per-thread
 TTL and tooltips, standalone packaging, and fork regressions are preserved.

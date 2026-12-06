@@ -91,7 +91,7 @@ selection does not fabricate observed TTL or write-lifetime telemetry.
   show) Decline only. Answers are checked against the form before reaching
   the server. From the CLI, find it with `bb thread interactions list <thread>`
   and answer with `bb thread interactions respond <interactionId> <thread>
---value '<json>'`: `{"action":"accept","content":{...}}` for a form,
+  --value '<json>'`: `{"action":"accept","content":{...}}` for a form,
   `{"action":"accept"}` for a URL after opening it, or `{"action":"decline"}`.
   Stopping the turn answers `cancel`.
 - Structured plan, message editing, and compaction are supported through the
