@@ -1,3 +1,4 @@
+import type { BridgeMcpServer } from "./bridge/mcp-server-compat.js";
 import {
   jsonValueSchema,
   removeCommandMentionsFromPromptInput,
@@ -97,6 +98,7 @@ interface BuildInternalSessionParamsArgs {
   additionalWorkspaceWriteRoots: readonly string[];
   cwd: string;
   dynamicTools?: readonly DynamicTool[] | undefined;
+  mcpServers?: readonly BridgeMcpServer[] | undefined;
   instructionMode: InstructionMode;
   options: ClaudeSessionExecutionOptions;
   threadId: string;
@@ -150,6 +152,9 @@ function buildInternalSessionParams(
     memoryEnabled: args.options.memoryEnabled,
     providerSubagentsEnabled: args.options.providerSubagentsEnabled,
     ...(dynamicTools && dynamicTools.length > 0 ? { dynamicTools } : {}),
+    ...(args.mcpServers && args.mcpServers.length > 0
+      ? { mcpServers: [...args.mcpServers] }
+      : {}),
   };
 }
 
@@ -185,6 +190,7 @@ interface BuildClaudeSessionParamsArgs {
   options: ClaudeCanonicalExecutionOptions;
   instructionMode: InstructionMode;
   dynamicTools?: readonly DynamicTool[] | undefined;
+  mcpServers?: readonly BridgeMcpServer[] | undefined;
   skillRoots?: readonly ClaudeCodeSkillRoot[] | undefined;
 }
 
@@ -200,6 +206,7 @@ export function buildClaudeSessionParams(
       providerOptions.additionalWorkspaceWriteRoots ?? [],
     cwd: args.cwd,
     dynamicTools: args.dynamicTools,
+    mcpServers: args.mcpServers,
     instructionMode: args.instructionMode,
     threadId: args.threadId,
     options: {
@@ -282,7 +289,8 @@ export function buildClaudeTurnParams(
     ...(config ? { config } : {}),
     permissionMode: toClaudePermissionMode(args.options),
     permissionScope: args.options.permissionScope,
-    additionalWorkspaceWriteRoots: providerOptions.additionalWorkspaceWriteRoots ?? [],
+    additionalWorkspaceWriteRoots:
+      providerOptions.additionalWorkspaceWriteRoots ?? [],
     permissionEscalation: args.options.permissionEscalation,
     ...(providerOptions.claudeCodePermissionMode !== undefined
       ? { claudeCodePermissionMode: providerOptions.claudeCodePermissionMode }

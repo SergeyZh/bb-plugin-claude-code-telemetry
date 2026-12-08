@@ -175,7 +175,7 @@ index 0000000000000000000000000000000000000000..2d6c97c2ceb3913ec3af0128ea6684c0
 +OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 +SOFTWARE.
 diff --git a/PLUGIN_OVERVIEW.md b/PLUGIN_OVERVIEW.md
-index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..2f4df8a5fd891fcef606fd73d854c569bf67d084 100644
+index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..ecbbf3e16aabca827b5ef142cdc28fb979e721c2 100644
 --- a/PLUGIN_OVERVIEW.md
 +++ b/PLUGIN_OVERVIEW.md
 @@ -1,23 +1,84 @@
@@ -194,7 +194,7 @@ index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..2f4df8a5fd891fcef606fd73d854c569
 -  from your home directory and project.
 -- Health, usage, and install status for Claude Code on each host, with an install or update action.
 +Compared with the original provider at
-+[b007ffd (2026-12-06)](https://github.com/get-bb/bb/tree/b007ffd1864ca7d877c79addbd0f910a79862e44/plugins/provider-claude-code):
++[e2445b0 (2026-12-08)](https://github.com/get-bb/bb/tree/e2445b06cf7e37a233c074d3c9abfc65d5497684/plugins/provider-claude-code):
  
 -## Settings
 +- Usage is reported for observed main-agent requests, with message-ID
@@ -281,16 +281,16 @@ index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..2f4df8a5fd891fcef606fd73d854c569
 +[full import notes](UPSTREAM.md#mcp-fork-usage-and-context-sync-2026-12-02).
 diff --git a/README.md b/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..bbd7168519c7ca42aa0d8617573ace8384a64132
+index 0000000000000000000000000000000000000000..a1e46e0b04eea3c5f7b4d4ec5d1abde9de5a2655
 --- /dev/null
 +++ b/README.md
-@@ -0,0 +1,262 @@
+@@ -0,0 +1,265 @@
 +# Claude Code Telemetry for BB
 +
 +A standalone fork of BB's Claude Code provider, installed alongside it.
 +
 +- Plugin and provider ID: `claude-code-telemetry`
-+- Version: `0.1.0-telemetry.20+upstream.b007ffd` (see [versioning](UPSTREAM.md#versioning))
++- Version: `0.1.0-telemetry.21+upstream.e2445b0` (see [versioning](UPSTREAM.md#versioning))
 +- Picker name: **Claude Code Telemetry**
 +- Original provider: `claude-code`, unchanged
 +
@@ -305,7 +305,7 @@ index 0000000000000000000000000000000000000000..bbd7168519c7ca42aa0d8617573ace83
 +existing threads keep their provider, and the built-in provider stays available.
 +
 +This comparison is against the original provider at
-+[`b007ffd` (2026-12-06)](https://github.com/get-bb/bb/tree/b007ffd1864ca7d877c79addbd0f910a79862e44/plugins/provider-claude-code),
++[`e2445b0` (2026-12-08)](https://github.com/get-bb/bb/tree/e2445b06cf7e37a233c074d3c9abfc65d5497684/plugins/provider-claude-code),
 +the latest upstream provider revision imported into this fork.
 +
 +| Capability | Original provider at this revision | Claude Code Telemetry |
@@ -341,12 +341,15 @@ index 0000000000000000000000000000000000000000..bbd7168519c7ca42aa0d8617573ace83
 +
 +## Limitations and compatibility
 +
-+The latest import includes noise classification, authenticated usage errors,
-+custom model-catalog headers, and Agent SDK 0.3.337. Remote pooled Claude
-+requests also require the matching Account Pooler #8748 update to contribute
-+the dedicated token header. The SDK pin and host SDK floor remain 0.6.214;
-+the unpublished SDK 0.6.226 test sandbox helper is vendored locally. See
-+[latest import notes](UPSTREAM.md#events-usage-pool-headers-and-dependency-sync-2026-12-05).
++The latest import adds plugin-contributed HTTP MCP servers and probes saved
++session folders up to 16 at a time. HTTP MCP contributions require BB's #8914
++server/runtime support, host-daemon protocol >=293, and a contributing plugin
++(such as the updated MCP gateway, requiring host SDK >=0.6.236). Older hosts
++continue without contributions. The SDK pin and package floor remain 0.6.214;
++the exact new MCP schema is backported because SDK 0.6.236 is unpublished.
++See [latest import notes](UPSTREAM.md#http-mcp-and-session-lookup-sync-2026-12-08).
++Remote pooled Claude requests still require the matching Account Pooler #8748
++update to supply the dedicated token header.
 +
 +The imported blocking-notice fix works with the existing host APIs. The new
 +HTTP error brand is backported while preserving legacy 404 handling. Upstream
@@ -549,10 +552,10 @@ index 0000000000000000000000000000000000000000..bbd7168519c7ca42aa0d8617573ace83
 +[full import notes](UPSTREAM.md#mcp-fork-usage-and-context-sync-2026-12-02).
 diff --git a/UPSTREAM.md b/UPSTREAM.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..a3554acc00f2dc97ca278a952caa5e7cc60152a3
+index 0000000000000000000000000000000000000000..554acfa8f2542aba941d04fc4085aac6cc67f56f
 --- /dev/null
 +++ b/UPSTREAM.md
-@@ -0,0 +1,746 @@
+@@ -0,0 +1,803 @@
 +# Upstream
 +
 +Forked from https://github.com/get-bb/bb/tree/916d684ac23d0b0de82c09cfc7553a50287d2188/plugins/provider-claude-code
@@ -569,20 +572,20 @@ index 0000000000000000000000000000000000000000..a3554acc00f2dc97ca278a952caa5e7c
 +
 +The package version follows
 +`<upstream-provider-version>-telemetry.<revision>+upstream.<short-sha>`.
-+The current version is `0.1.0-telemetry.20+upstream.b007ffd`:
++The current version is `0.1.0-telemetry.21+upstream.e2445b0`:
 +
 +- `0.1.0` is the upstream BB provider package version, not the Claude Code CLI
 +  or Agent SDK version.
-+- `telemetry.20` is this fork's release revision. Increment it for every release,
++- `telemetry.21` is this fork's release revision. Increment it for every release,
 +  including local fixes and upstream imports, even if upstream stays at `0.1.0`.
-+- `upstream.b007ffd` identifies the latest fully imported upstream baseline.
++- `upstream.e2445b0` identifies the latest fully imported upstream baseline.
 +  Use the first seven characters of its commit SHA; keep the full SHA and
 +  import date below and in the comparison-patch generator.
 +
 +This is valid SemVer. Build metadata after `+` does not affect version ordering;
 +`telemetry.<revision>` determines the order of fork releases for the same base.
 +A local fix after this release would be
-+`0.1.0-telemetry.21+upstream.b007ffd`. A later upstream import would increment the
++`0.1.0-telemetry.22+upstream.e2445b0`. A later upstream import would increment the
 +revision again and replace the SHA with the newly imported baseline.
 +
 +## Imported upstream fixes
@@ -1299,12 +1302,69 @@ index 0000000000000000000000000000000000000000..a3554acc00f2dc97ca278a952caa5e7c
 +TTL and tooltips, standalone packaging, and fork regressions are preserved.
 +No live Claude requests, plugin reload, host update, automation creation,
 +worker agents, or push were performed.
++
++## HTTP MCP and session lookup sync, 2026-12-08
++
++Imported both provider commits after `b007ffd`, oldest first, through
++[`e2445b0`](https://github.com/get-bb/bb/commit/e2445b06cf7e37a233c074d3c9abfc65d5497684):
++
++- [`77d3425`](https://github.com/get-bb/bb/commit/77d3425401123b3b965945c35916c76faabd3e3e)
++  (2026-12-06), "Let a plugin add HTTP MCP servers to agent sessions, and hand the MCP gateway to Claude Code, Codex and ACP agents (#8914)":
++  advertise HTTP MCP support, validate and forward contributed server URLs and
++  headers alongside the internal tool server, reserve `bb-bridge`, and rebuild
++  resident sessions when contributions change. Contributed tools are not added
++  to the internal tool auto-allow list. Includes all three upstream regressions
++  and the session-params formatting change.
++- [`e2445b0`](https://github.com/get-bb/bb/commit/e2445b06cf7e37a233c074d3c9abfc65d5497684)
++  (2026-12-08), "Do per-file disk work 16 at a time in skill listing, plugin hashing, installs and process checks (#9047)":
++  probe saved Claude session project folders with concurrency 16, retaining
++  listing-order precedence and early stopping. Includes the 60-folder fork
++  regression with empty transcript copies.
++
++The initial checkout was clean at dispatched HEAD
++`55c1ee9fa2d8637a430a3fd9776ec387d6333161`, with the expected imported baseline.
++GitHub history pinned to the target confirms exactly these two provider commits;
++compare confirms baseline ancestry. Every provider file from all three exact
++archives was compared, and both ordered patches were applied without replacing
++fork files wholesale. Upstream package version remains `0.1.0`; revision increases
++once from 20 to `0.1.0-telemetry.21+upstream.e2445b0`. The full imported baseline
++is `e2445b06cf7e37a233c074d3c9abfc65d5497684`; its 104 provider files have generator
++`digest()` SHA-256
++`35d093a4a99383777513af766b14ddc92c80524f9da8a0680bf9fb8383974ec0`.
++
++### SDK and host compatibility
++
++npm returns 404 for Plugin SDK 0.6.236, which exports `bridgeMcpServerSchema`
++and `BridgeMcpServer`. The exact passthrough schema/type is backported in
++`src/bridge/mcp-server-compat.ts`. Canonical start/resume/fork request schemas
++are extended to validate contributions; the session conversion uses that parsed
++request type. Additional regressions cover all three methods, omitted fields,
++malformed servers and future-field passthrough. Plugin SDK pin and package host
++floor remain 0.6.214, with no `bb plugin types` repinning. The existing initialize
++capability type accepts the new HTTP advertisement. Agent SDK 0.3.337 supports
++HTTP MCP configs already; no runtime dependency or CLI minimum is added.
++
++Receiving contributions requires #8914's BB server, runtime, bridge adapter,
++and host-daemon protocol >=293. The updated MCP gateway additionally requires
++host SDK >=0.6.236 and an enabled connection; its route and per-thread token are
++supplied by that external plugin. Older hosts supply no contributions, retaining
++existing provider behavior. The provider changes are fully imported; this
++standalone package cannot supply the host routing or gateway. #9047's SDK
++0.6.243 skill-index performance improvements and other monorepo optimizations
++are outside this provider and do not require repinning its SDK. Session lookup
++uses the exact local upstream helper and introduces no new host requirement.
++Existing host/UI and Account Pooler limitations remain in effect.
++
++Provider identity, request telemetry, cache-write lifetime breakdown, per-thread
++TTL and tooltips, standalone packaging, and fork regressions are preserved.
++No live Claude requests, plugin reload, host update, automation creation,
++worker agents, or push were performed.
 diff --git a/VERIFICATION.md b/VERIFICATION.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..2712cf975ea3278f5266bdad74bda1f989d15950
+index 0000000000000000000000000000000000000000..87d837da817903b23c8cd1b7b5d0c2b436daa6af
 --- /dev/null
 +++ b/VERIFICATION.md
-@@ -0,0 +1,924 @@
+@@ -0,0 +1,977 @@
 +# Verification
 +
 +Verified locally on 2026-11-01 with BB 0.48.1 and Plugin SDK 0.6.104.
@@ -2229,6 +2289,59 @@ index 0000000000000000000000000000000000000000..2712cf975ea3278f5266bdad74bda1f9
 +plugin reload, host update, automation creation, worker agents, or push occurred.
 +The opt-in live test remained disabled. The local integration commit uses
 +per-command disabled signing without changing persistent Git settings.
++
++## HTTP MCP and session lookup sync, 2026-12-08
++
++Before editing, the checkout was clean at dispatched HEAD
++`55c1ee9fa2d8637a430a3fd9776ec387d6333161`, and the imported baseline matched
++`b007ffd1864ca7d877c79addbd0f910a79862e44`. GitHub provider history pinned to
++`e2445b06cf7e37a233c074d3c9abfc65d5497684` confirms exactly the two dispatched
++commits, oldest first; compare confirms the baseline is the merge base.
++Every provider file from baseline, intermediate and target archives was compared.
++Both ordered provider patches applied cleanly, followed by deliberate standalone
++SDK compatibility adaptations. All upstream regressions are included.
++The target package remains 0.1.0; revision increases once from 20 to
++`0.1.0-telemetry.21+upstream.e2445b0`. Both root lockfile versions, baseline
++links and the 104-file exact target checksum are updated (see UPSTREAM.md).
++
++Final automated checks:
++
++- `npm run typecheck`: passed. Initial import failed on missing SDK exports
++  and an unknown canonical MCP field; exact schema/type backports and parsed
++  request typing resolved these failures without upgrading dependencies.
++- `npm test`: 588 passed, 1 opt-in live SDK test skipped (43 files passed,
++  1 skipped) on Vitest 5.1.2. The initial suite before adding compatibility
++  regressions also passed (585 tests). Includes upstream HTTP server mapping,
++  reserved-name handling, resident-session reuse/rebuild, and 60-project fork
++  regressions. Three additional cases validate start/resume/fork contribution
++  schemas with omitted fields, invalid inputs and future-field passthrough.
++  Existing telemetry, cache lifetime, TTL/tooltips, elicitation, conformance,
++  calibration, public-import and temporary sandbox coverage remains intact.
++- `npm run lint:type-aware`: passed, including typecheck.
++- `npm run build`: passed for server, host and frontend. The informational
++  warning reports pinned SDK 0.6.214 versus build-host SDK 0.6.216; no
++  `bb plugin types` repinning occurred.
++- Both comparison patches regenerated against the exact target archive;
++  generator `--check` verifies freshness, application and resulting contents.
++- Working-tree and staged `git diff --check`: passed.
++
++npm returns 404 for SDK 0.6.236. Its exact HTTP MCP passthrough schema/type is
++backported locally; canonical request parsing validates the new field instead
++of leaving it as unknown SDK passthrough data. Runtime SDK pin and package host
++floor remain 0.6.214. No dependencies or lockfile resolutions changed apart from
++the two root version entries. Agent SDK 0.3.337 already supports HTTP servers.
++New contributions require #8914 BB server/runtime and daemon protocol >=293;
++the external updated MCP gateway requires host SDK >=0.6.236 and supplies its
++own per-thread token. Older hosts retain operation without contributions.
++#9047's external skill-index SDK bump to 0.6.243 is not a provider dependency.
++All provider changes are imported; external host/gateway and other monorepo
++changes remain outside this standalone package. Existing compatibility limits
++in UPSTREAM.md still apply.
++
++No live Claude requests, live HTTP MCP gateway session, Windows native checks,
++plugin reload, host update, automation creation, worker agents, or push occurred.
++The live test stayed opt-in and disabled. The local integration commit uses
++per-command disabled signing without changing persistent Git settings.
 diff --git a/app.tsx b/app.tsx
 index 65cea1cc21de4d0e6ef8162412c31735df1ade11..c5645e0aa927511728636c68ccbc8b9d83fc30a9 100644
 --- a/app.tsx
@@ -2251,19 +2364,19 @@ index 65cea1cc21de4d0e6ef8162412c31735df1ade11..c5645e0aa927511728636c68ccbc8b9d
  });
 diff --git a/package-lock.json b/package-lock.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..5d4f6fbf1e2e618de23c08cfc57bba0e5961abf6
+index 0000000000000000000000000000000000000000..6e7c88f99969a569e6a441e9a9855bd7cdc8267b
 --- /dev/null
 +++ b/package-lock.json
 @@ -0,0 +1,4414 @@
 +{
 +  "name": "bb-plugin-claude-code-telemetry",
-+  "version": "0.1.0-telemetry.20+upstream.b007ffd",
++  "version": "0.1.0-telemetry.21+upstream.e2445b0",
 +  "lockfileVersion": 3,
 +  "requires": true,
 +  "packages": {
 +    "": {
 +      "name": "bb-plugin-claude-code-telemetry",
-+      "version": "0.1.0-telemetry.20+upstream.b007ffd",
++      "version": "0.1.0-telemetry.21+upstream.e2445b0",
 +      "license": "MIT",
 +      "dependencies": {
 +        "@anthropic-ai/claude-agent-sdk": "^0.3.337",
@@ -6670,7 +6783,7 @@ index 0000000000000000000000000000000000000000..5d4f6fbf1e2e618de23c08cfc57bba0e
 +  }
 +}
 diff --git a/package.json b/package.json
-index 5d296c135671d5ae37cab30cab93296f086bd0ed..d096db1648f1200f221b8536ded33e0c40be5475 100644
+index 5d296c135671d5ae37cab30cab93296f086bd0ed..7fc68a8be137c76c0d68dc5200f6245c0d5cef55 100644
 --- a/package.json
 +++ b/package.json
 @@ -1,16 +1,17 @@
@@ -6678,7 +6791,7 @@ index 5d296c135671d5ae37cab30cab93296f086bd0ed..d096db1648f1200f221b8536ded33e0c
 -  "name": "bb-plugin-provider-claude-code",
 -  "version": "0.1.0",
 +  "name": "bb-plugin-claude-code-telemetry",
-+  "version": "0.1.0-telemetry.20+upstream.b007ffd",
++  "version": "0.1.0-telemetry.21+upstream.e2445b0",
    "private": true,
    "type": "module",
 -  "description": "Run bb threads with Claude Code.",
@@ -7163,7 +7276,7 @@ index 0000000000000000000000000000000000000000..9782f02ef9c13bb20d14c11446607909
 +    unittest.main()
 diff --git a/scripts/update-upstream-patches.py b/scripts/update-upstream-patches.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..65cccc97f1ed7197961be8a7433d83d14b4e1234
+index 0000000000000000000000000000000000000000..53485919bc262ab5fe35556d0299cedc25b41877
 --- /dev/null
 +++ b/scripts/update-upstream-patches.py
 @@ -0,0 +1,203 @@
@@ -7179,8 +7292,8 @@ index 0000000000000000000000000000000000000000..65cccc97f1ed7197961be8a7433d83d1
 +import urllib.request
 +
 +
-+UPSTREAM_COMMIT = "b007ffd1864ca7d877c79addbd0f910a79862e44"
-+UPSTREAM_SOURCE_SHA256 = "4ee7f6182a78eea74352cdabe89e8e114fee546e37735d7a4fbbbd70596cda73"
++UPSTREAM_COMMIT = "e2445b06cf7e37a233c074d3c9abfc65d5497684"
++UPSTREAM_SOURCE_SHA256 = "35d093a4a99383777513af766b14ddc92c80524f9da8a0680bf9fb8383974ec0"
 +ROOT = Path(__file__).resolve().parents[1]
 +GIT = ["git", "-c", "core.autocrlf=false", "-c", "core.filemode=false"]
 +
@@ -7884,7 +7997,7 @@ index 16a30b869f43e95ccc91fe0cdf27fb77e39a14a3..7d8568b5424c79ef1c3fbfb493fa42de
    "turn/completed",
  ];
 diff --git a/src/bridge/__tests__/bridge.test.ts b/src/bridge/__tests__/bridge.test.ts
-index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff01f337a3 100644
+index 0986564deeff87f31f8437f9a7ed82f714dba703..fa6949d93062938741da80b63a2d2b00e7dfbeb2 100644
 --- a/src/bridge/__tests__/bridge.test.ts
 +++ b/src/bridge/__tests__/bridge.test.ts
 @@ -1,3 +1,4 @@
@@ -7900,7 +8013,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
    type JsonValue,
    type RuntimePermissionPolicy,
    type RuntimePermissionScope,
-@@ -243,7 +243,7 @@ function getLatestQueryCall(): ClaudeQueryCall {
+@@ -244,7 +244,7 @@ function getLatestQueryCall(): ClaudeQueryCall {
  }
  
  function getFailedTurns(messages: BridgeJsonRpcOutputMessage[]) {
@@ -7909,7 +8022,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
      (event) => event.type === "turn/completed" && event.status === "failed",
    );
  }
-@@ -863,7 +863,7 @@ describe("bridge", () => {
+@@ -864,7 +864,7 @@ describe("bridge", () => {
            await vi.waitFor(() => {
              const events = assembleCapturedThreadEvents(
                bridge.messages,
@@ -7918,7 +8031,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
              );
              expect(
                events
-@@ -884,7 +884,7 @@ describe("bridge", () => {
+@@ -885,7 +885,7 @@ describe("bridge", () => {
          await vi.waitFor(() => {
            const events = assembleCapturedThreadEvents(
              bridge.messages,
@@ -7927,7 +8040,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
            );
            if (delayed) {
              const usage = events
-@@ -937,7 +937,7 @@ describe("bridge", () => {
+@@ -938,7 +938,7 @@ describe("bridge", () => {
          await vi.waitFor(() => {
            const events = assembleCapturedThreadEvents(
              bridge.messages,
@@ -7936,7 +8049,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
            );
            const usage = events
              .filter(
-@@ -964,7 +964,7 @@ describe("bridge", () => {
+@@ -965,7 +965,7 @@ describe("bridge", () => {
          await vi.waitFor(() => {
            const usageEvents = assembleCapturedThreadEvents(
              bridge.messages,
@@ -7945,7 +8058,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
            ).filter(
              (event) => event.type === "thread/contextWindowUsage/updated",
            );
-@@ -1346,7 +1346,7 @@ describe("bridge", () => {
+@@ -1351,7 +1351,7 @@ describe("bridge", () => {
        expect(reports[1].close).toHaveBeenCalledOnce();
        expect(reports).toHaveLength(3);
        expect(
@@ -7954,7 +8067,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
            (event) => event.type === "turn/completed",
          ),
        ).toHaveLength(2);
-@@ -1384,7 +1384,7 @@ describe("bridge", () => {
+@@ -1389,7 +1389,7 @@ describe("bridge", () => {
      });
      const threadId = "thread-provider-commands";
      const providerCommandStates = () =>
@@ -7963,7 +8076,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
          (event) =>
            event.type === "thread/extensionState/updated" &&
            event.kind === "bb/provider-commands"
-@@ -1515,7 +1515,7 @@ describe("bridge", () => {
+@@ -1520,7 +1520,7 @@ describe("bridge", () => {
  
      try {
        bridge.sendRequest(1, "commands/list", {
@@ -7972,7 +8085,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
          cwd: "/tmp/commands-project",
        });
        const response = await bridge.waitForResponse(1);
-@@ -1525,7 +1525,10 @@ describe("bridge", () => {
+@@ -1530,7 +1530,10 @@ describe("bridge", () => {
        });
        expect(queryMock).toHaveBeenCalledWith({
          prompt: expect.anything(),
@@ -7984,7 +8097,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
        });
        expect(close).toHaveBeenCalledOnce();
      } finally {
-@@ -1571,6 +1574,79 @@ describe("bridge", () => {
+@@ -1576,6 +1579,79 @@ describe("bridge", () => {
      }
    });
  
@@ -8064,7 +8177,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
    it("lists models with each request's contributed environment", async () => {
      const bridge = createBridgeJsonRpcTestHarness(handleLine);
      queryMock.mockImplementation(() => ({
-@@ -1670,6 +1746,7 @@ describe("bridge", () => {
+@@ -1675,6 +1751,7 @@ describe("bridge", () => {
            permissionEscalation: "ask",
            instructions: "test",
            envVars: { CLAUDE_CONFIG_DIR: projectConfigDir },
@@ -8072,7 +8185,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
            providerOptions: {
              workflowsEnabled: false,
            },
-@@ -1691,7 +1768,7 @@ describe("bridge", () => {
+@@ -1696,7 +1773,7 @@ describe("bridge", () => {
        expect(forkedTranscript).not.toContain("discarded follow-up");
        expect(queryMock).toHaveBeenLastCalledWith(
          expect.objectContaining({
@@ -8081,7 +8194,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
          }),
        );
      } finally {
-@@ -3936,6 +4013,15 @@ describe("bridge", () => {
+@@ -3941,6 +4018,15 @@ describe("bridge", () => {
          bridge.messages.some((message) => isApprovalInteraction(message)),
        ).toBe(false);
  
@@ -8097,7 +8210,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
        await stopBridgeThread({ bridge, queries, threadId });
      } finally {
        bridge.restore();
-@@ -4082,6 +4168,15 @@ describe("bridge", () => {
+@@ -4087,6 +4173,15 @@ describe("bridge", () => {
          bridge.messages.some((message) => isUserQuestionInteraction(message)),
        ).toBe(false);
  
@@ -8113,7 +8226,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
        await stopBridgeThread({ bridge, queries, threadId });
      } finally {
        bridge.restore();
-@@ -4124,6 +4219,15 @@ describe("bridge", () => {
+@@ -4129,6 +4224,15 @@ describe("bridge", () => {
          toolUseID,
        });
  
@@ -8129,7 +8242,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
        await stopBridgeThread({ bridge, queries, threadId });
      } finally {
        bridge.restore();
-@@ -4164,6 +4268,15 @@ describe("bridge", () => {
+@@ -4169,6 +4273,15 @@ describe("bridge", () => {
          toolUseID,
        });
  
@@ -8145,7 +8258,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
        await stopBridgeThread({ bridge, queries, threadId });
      } finally {
        bridge.restore();
-@@ -4206,6 +4319,15 @@ describe("bridge", () => {
+@@ -4211,6 +4324,15 @@ describe("bridge", () => {
          toolUseID,
        });
  
@@ -8161,7 +8274,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
        await stopBridgeThread({ bridge, queries, threadId });
      } finally {
        bridge.restore();
-@@ -4527,6 +4649,7 @@ describe("bridge", () => {
+@@ -4532,6 +4654,7 @@ describe("bridge", () => {
        queries.push(query);
        return query;
      });
@@ -8169,7 +8282,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
      const rootsDir = mkdtempSync(join(tmpdir(), "bb-claude-roots-"));
      const worktreeGitDir = join(rootsDir, "worktrees", "bb13");
      const objectsDir = join(rootsDir, "objects");
-@@ -4586,6 +4709,65 @@ describe("bridge", () => {
+@@ -4591,6 +4714,65 @@ describe("bridge", () => {
      }
    });
  
@@ -8235,7 +8348,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
    it("passes thread/resume additional workspace-write roots to Claude SDK options", async () => {
      const bridge = createBridgeJsonRpcTestHarness(handleLine);
      const queries: ControlledClaudeQuery[] = [];
-@@ -4648,65 +4830,6 @@ describe("bridge", () => {
+@@ -4653,65 +4835,6 @@ describe("bridge", () => {
      }
    });
  
@@ -8301,7 +8414,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
    it("returns an existing live same-provider thread/resume session", async () => {
      const bridge = createBridgeJsonRpcTestHarness(handleLine);
      const queries: ControlledClaudeQuery[] = [];
-@@ -6196,7 +6319,7 @@ describe("bridge", () => {
+@@ -6276,7 +6399,7 @@ describe("bridge", () => {
        await bridge.flushWork();
  
        expect(
@@ -8310,7 +8423,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
            (event) => {
              const item =
                event.type === "item/started" ||
-@@ -6242,6 +6365,23 @@ describe("bridge", () => {
+@@ -6322,6 +6445,23 @@ describe("bridge", () => {
      }
    });
  
@@ -8334,7 +8447,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
    it("stops one background command through the Claude SDK", async () => {
      const bridge = createBridgeJsonRpcTestHarness(handleLine);
      const queries: ControlledClaudeQuery[] = [];
-@@ -6730,7 +6870,7 @@ describe("bridge", () => {
+@@ -6810,7 +6950,7 @@ describe("bridge", () => {
  
          expect(bridge.hasResponse(2)).toBe(false);
          expect(
@@ -8343,7 +8456,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
              (event) => event.type === "turn/started",
            ),
          ).toBe(false);
-@@ -6743,7 +6883,7 @@ describe("bridge", () => {
+@@ -6823,7 +6963,7 @@ describe("bridge", () => {
  
          const events = assembleCapturedThreadEvents(
            bridge.messages,
@@ -8352,7 +8465,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
          );
          const started = events.find((event) => event.type === "turn/started");
          expect(started).toBeDefined();
-@@ -6778,7 +6918,7 @@ describe("bridge", () => {
+@@ -6858,7 +6998,7 @@ describe("bridge", () => {
            await bridge.waitForResponse(3);
            const steered = assembleCapturedThreadEvents(
              bridge.messages,
@@ -8361,7 +8474,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
            );
            expect(
              steered.filter((event) => event.type === "turn/started"),
-@@ -6796,7 +6936,7 @@ describe("bridge", () => {
+@@ -6876,7 +7016,7 @@ describe("bridge", () => {
          await stopBridgeThread({ bridge, queries, threadId });
          const stopped = assembleCapturedThreadEvents(
            bridge.messages,
@@ -8370,7 +8483,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
          );
          expect(stopped).toContainEqual(
            expect.objectContaining({
-@@ -6898,7 +7038,7 @@ describe("bridge", () => {
+@@ -6978,7 +7118,7 @@ describe("bridge", () => {
      function turnEvents(bridge: BridgeJsonRpcTestHarness) {
        const events = assembleCapturedThreadEvents(
          bridge.messages,
@@ -8379,7 +8492,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
        );
        return {
          completed: events.filter((event) => event.type === "turn/completed"),
-@@ -7575,7 +7715,7 @@ describe("canonical model context-window hint", () => {
+@@ -7655,7 +7795,7 @@ describe("canonical model context-window hint", () => {
  
        const contextWindowEvents = assembleCapturedThreadEvents(
          bridge.messages,
@@ -8388,7 +8501,7 @@ index d4e489650e299307a87163264d25e1aa03bd71ca..f1a852127b08eac46aebe3f4ecefc6ff
        ).filter(
          (
            event,
-@@ -7591,7 +7731,7 @@ describe("canonical model context-window hint", () => {
+@@ -7671,7 +7811,7 @@ describe("canonical model context-window hint", () => {
  
        const tokenUsageEvents = assembleCapturedThreadEvents(
          bridge.messages,
@@ -8419,6 +8532,62 @@ index 07a4e61c263509eb677de9e4ecd02ca130a063bb..6054b8c33f9eb95c6cc083e769976218
        title: "Choose a deployment destination",
        data: {
          kind: "form",
+diff --git a/src/bridge/__tests__/mcp-server-compat.test.ts b/src/bridge/__tests__/mcp-server-compat.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..50ba613a2b188633a67d47e774c90f5c836d50e9
+--- /dev/null
++++ b/src/bridge/__tests__/mcp-server-compat.test.ts
+@@ -0,0 +1,50 @@
++import { describe, expect, it } from "vitest";
++import { decodeClaudeCodeJsonRpcRequest } from "../commands.js";
++
++const sessionParams = {
++  threadId: "thread-mcp",
++  cwd: "/tmp/worktree",
++  providerThreadId: "native-mcp",
++  sourceProviderThreadId: "source-mcp",
++  instructionMode: "append",
++  options: {
++    permissionMode: "accept-edits",
++    permissionScope: "workspace",
++    approvalReviewer: "user",
++    permissionEscalation: "ask",
++  },
++};
++const server = {
++  type: "http",
++  name: "docs",
++  url: "https://docs.example/mcp",
++  headers: { "x-test-token": "test-token" },
++  futureField: true,
++};
++
++// The pinned SDK treats mcpServers as unknown passthrough data; validate it locally.
++describe("HTTP MCP request compatibility", () => {
++  it.each(["thread/start", "thread/resume", "thread/fork"])(
++    "validates %s contributions while accepting hosts that omit them",
++    (method) => {
++      const decode = (params: Record<string, unknown>) =>
++        decodeClaudeCodeJsonRpcRequest({ jsonrpc: "2.0", id: 1, method, params });
++      expect(decode(sessionParams).kind).toBe("request");
++      const result = decode({ ...sessionParams, mcpServers: [server] });
++      expect(result.kind).toBe("request");
++      if (result.kind === "request") {
++        expect(result.request.params).toMatchObject({ mcpServers: [server] });
++      }
++      for (const invalid of [
++        { ...server, type: "stdio" },
++        { ...server, name: "" },
++        { ...server, url: "" },
++        { ...server, headers: { authorization: 42 } },
++      ]) {
++        expect(decode({ ...sessionParams, mcpServers: [invalid] }).kind).toBe(
++          "invalid_params",
++        );
++      }
++    },
++  );
++});
 diff --git a/src/bridge/bridge.conformance.test.ts b/src/bridge/bridge.conformance.test.ts
 index ea9d97ca9561bb3e2c875ed2135d62dc624fdbb8..c9aceb3e30f71749b1050a09256dbd1622364484 100644
 --- a/src/bridge/bridge.conformance.test.ts
@@ -8433,10 +8602,10 @@ index ea9d97ca9561bb3e2c875ed2135d62dc624fdbb8..c9aceb3e30f71749b1050a09256dbd16
        cwd: workspaceDir,
        promptInput: [{ type: "text", text: "say hello", mentions: [] }],
 diff --git a/src/bridge/bridge.ts b/src/bridge/bridge.ts
-index 119231c3fbd2475c0bf4a4021d6184a44c26d62b..7d6586d028c8db525d02d6ce5c3056d3d47546bd 100644
+index ddbd60082fb034a1c919528b0b2f02052df53cd2..7d18f9a7f155d475600f73c7eb3afacfafdf3e5c 100644
 --- a/src/bridge/bridge.ts
 +++ b/src/bridge/bridge.ts
-@@ -13,7 +13,6 @@ import {
+@@ -13,11 +13,9 @@ import {
    type ThreadDelta,
    BRIDGE_INBOUND_REQUEST_METHODS,
    BRIDGE_JSON_RPC_ERRORS,
@@ -8444,7 +8613,11 @@ index 119231c3fbd2475c0bf4a4021d6184a44c26d62b..7d6586d028c8db525d02d6ce5c3056d3
    PROVIDER_BRIDGE_PROTOCOL_VERSION,
    THREAD_DELTA_GRAMMAR_V3,
    THREAD_DELTA_NOTIFICATION_METHOD,
-@@ -27,27 +26,30 @@ import {
+-  threadStartParamsSchema as canonicalThreadStartParamsSchema,
+   turnStartParamsSchema as canonicalTurnStartParamsSchema,
+   turnSteerParamsSchema as canonicalTurnSteerParamsSchema,
+   type InitializeResult,
+@@ -27,27 +25,30 @@ import {
    decodeBridgeJsonRpcResponse,
    runBridgeRequest,
    shouldAutoDenyInteractiveRequest,
@@ -8481,7 +8654,7 @@ index 119231c3fbd2475c0bf4a4021d6184a44c26d62b..7d6586d028c8db525d02d6ce5c3056d3
    type PermissionResult,
    type SDKMessage,
  } from "@anthropic-ai/claude-agent-sdk";
-@@ -477,6 +479,26 @@ function resolvePendingSessionWork(
+@@ -479,6 +480,26 @@ function resolvePendingSessionWork(
    resolvePendingInteractiveRequests(threadSession, message);
  }
  
@@ -8508,7 +8681,7 @@ index 119231c3fbd2475c0bf4a4021d6184a44c26d62b..7d6586d028c8db525d02d6ce5c3056d3
  function applyChromeSetting(
    attachment: ThreadAttachment,
    enabled: boolean | undefined,
-@@ -1137,6 +1159,7 @@ function toSessionConstructionConfig(
+@@ -1140,6 +1161,7 @@ function toSessionConstructionConfig(
        permissionScope: params.permissionScope,
        plugins: params.plugins,
        sandboxEnabled: params.sandboxEnabled,
@@ -8516,7 +8689,7 @@ index 119231c3fbd2475c0bf4a4021d6184a44c26d62b..7d6586d028c8db525d02d6ce5c3056d3
      },
    };
  }
-@@ -2287,7 +2310,7 @@ function createForwardUserQuestionRequest(
+@@ -2290,7 +2312,7 @@ function createForwardUserQuestionRequest(
      });
  }
  
@@ -8525,7 +8698,16 @@ index 119231c3fbd2475c0bf4a4021d6184a44c26d62b..7d6586d028c8db525d02d6ce5c3056d3
  
  const requestAnswerResolutionSchema = z.object({
    kind: z.literal("request_answer"),
-@@ -3000,6 +3023,7 @@ async function runTurnInput(
+@@ -2971,7 +2993,7 @@ async function handleThreadFork(
+ }
+ 
+ async function toClaudeSessionParams(
+-  params: z.infer<typeof canonicalThreadStartParamsSchema>,
++  params: Extract<ClaudeCodeJsonRpcRequest, { method: "thread/start" }>["params"],
+ ): Promise<Record<string, unknown>> {
+   const roots =
+     configuredSkillRoots === null
+@@ -3015,6 +3037,7 @@ async function runTurnInput(
        applyTurnEnvironment(attachment, params.config);
      }
      applyChromeSetting(attachment, params.chromeEnabled);
@@ -8534,10 +8716,16 @@ index 119231c3fbd2475c0bf4a4021d6184a44c26d62b..7d6586d028c8db525d02d6ce5c3056d3
      applyContextWindowSetting(attachment, params.disable1MContext);
      applyArtifactSetting(attachment, params.artifactsEnabled);
 diff --git a/src/bridge/commands.ts b/src/bridge/commands.ts
-index 23574c0a3adee573d9860635c9f88d1001ec5d86..31292d379ebbac9073e5450883d2fb6a5a42701d 100644
+index e645cc3668d9dffcb8a559c2a07206412e5da9c1..12ddc4d5b3a15e5e8ff8252f9d948d70e7b36321 100644
 --- a/src/bridge/commands.ts
 +++ b/src/bridge/commands.ts
-@@ -5,7 +5,6 @@ import {
+@@ -1,12 +1,11 @@
++import { bridgeMcpServerSchema } from "./mcp-server-compat.js";
+ import {
+-  bridgeMcpServerSchema,
+   dynamicToolSchema,
+   initializeParamsSchema,
+   instructionModeValues,
    permissionEscalationValues,
    reasoningLevelSchema,
    runtimePermissionScopeValues,
@@ -8545,7 +8733,7 @@ index 23574c0a3adee573d9860635c9f88d1001ec5d86..31292d379ebbac9073e5450883d2fb6a
    threadDiscardParamsSchema as canonicalThreadDiscardParamsSchema,
    threadForkParamsSchema as canonicalThreadForkParamsSchema,
    threadResumeParamsSchema as canonicalThreadResumeParamsSchema,
-@@ -22,8 +21,18 @@ import {
+@@ -23,8 +22,18 @@ import {
    providerInstallationStatusParamsSchema,
  } from "@get-bb/plugin-sdk/provider-bridge";
  import { z } from "zod";
@@ -8564,7 +8752,7 @@ index 23574c0a3adee573d9860635c9f88d1001ec5d86..31292d379ebbac9073e5450883d2fb6a
  const bridgeInstructionModeSchema = z.enum(instructionModeValues);
  const bridgePermissionEscalationSchema = z
    .enum(permissionEscalationValues)
-@@ -42,6 +51,7 @@ const bridgeClaudePluginsSchema = z
+@@ -43,6 +52,7 @@ const bridgeClaudePluginsSchema = z
    .optional();
  
  export const claudeThreadStartParamsSchema = z.object({
@@ -8572,7 +8760,7 @@ index 23574c0a3adee573d9860635c9f88d1001ec5d86..31292d379ebbac9073e5450883d2fb6a
    threadId: z.string(),
    cwd: z.string(),
    baseInstructions: z.string(),
-@@ -82,6 +92,7 @@ export const claudeThreadForkParamsSchema =
+@@ -84,6 +94,7 @@ export const claudeThreadForkParamsSchema =
    });
  
  export const claudeTurnStartParamsSchema = z.object({
@@ -8580,7 +8768,7 @@ index 23574c0a3adee573d9860635c9f88d1001ec5d86..31292d379ebbac9073e5450883d2fb6a
    threadId: z.string(),
    providerThreadId: z.string().nullable(),
    input: z.array(z.unknown()),
-@@ -109,6 +120,9 @@ export const claudeTurnSteerParamsSchema = claudeTurnStartParamsSchema
+@@ -111,6 +122,9 @@ export const claudeTurnSteerParamsSchema = claudeTurnStartParamsSchema
    .omit({ config: true })
    .extend({ expectedTurnId: z.string() });
  
@@ -8590,7 +8778,7 @@ index 23574c0a3adee573d9860635c9f88d1001ec5d86..31292d379ebbac9073e5450883d2fb6a
  const claudeCodeCommandSchema = z.discriminatedUnion("method", [
    z.object({
      method: z.literal("initialize"),
-@@ -120,23 +134,23 @@ const claudeCodeCommandSchema = z.discriminatedUnion("method", [
+@@ -122,35 +136,41 @@ const claudeCodeCommandSchema = z.discriminatedUnion("method", [
    }),
    z.object({
      method: z.literal("commands/list"),
@@ -8619,6 +8807,38 @@ index 23574c0a3adee573d9860635c9f88d1001ec5d86..31292d379ebbac9073e5450883d2fb6a
    }),
    z.object({
      method: z.literal("thread/start"),
+-    params: canonicalThreadStartParamsSchema,
++    params: canonicalThreadStartParamsSchema.extend({
++      mcpServers: z.array(bridgeMcpServerSchema).optional(),
++    }),
+   }),
+   z.object({
+     method: z.literal("thread/resume"),
+-    params: canonicalThreadResumeParamsSchema,
++    params: canonicalThreadResumeParamsSchema.extend({
++      mcpServers: z.array(bridgeMcpServerSchema).optional(),
++    }),
+   }),
+   z.object({
+     method: z.literal("thread/fork"),
+-    params: canonicalThreadForkParamsSchema,
++    params: canonicalThreadForkParamsSchema.extend({
++      mcpServers: z.array(bridgeMcpServerSchema).optional(),
++    }),
+   }),
+   z.object({
+     method: z.literal("turn/start"),
+diff --git a/src/bridge/contributed-mcp-servers.ts b/src/bridge/contributed-mcp-servers.ts
+index ca623a61118334ea9ceaf820bc5eee5488bcfa9f..5f10606665b0312511e880c4687772e31e435fca 100644
+--- a/src/bridge/contributed-mcp-servers.ts
++++ b/src/bridge/contributed-mcp-servers.ts
+@@ -1,5 +1,5 @@
+ import type { McpHttpServerConfig } from "@anthropic-ai/claude-agent-sdk";
+-import type { BridgeMcpServer } from "@get-bb/plugin-sdk/provider-bridge";
++import type { BridgeMcpServer } from "./mcp-server-compat.js";
+ import { BB_BRIDGE_MCP_SERVER_NAME } from "../tool-classification.js";
+ 
+ export function buildContributedMcpServers(
 diff --git a/src/bridge/maintenance-compat.ts b/src/bridge/maintenance-compat.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..9b7d0e83f43d95eff2460801a5c95171d3f782f0
@@ -8737,6 +8957,24 @@ index 0000000000000000000000000000000000000000..9b7d0e83f43d95eff2460801a5c95171
 +    return null;
 +  }
 +}
+diff --git a/src/bridge/mcp-server-compat.ts b/src/bridge/mcp-server-compat.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..77d8722d4410f33be657c81c87c530569d387f3a
+--- /dev/null
++++ b/src/bridge/mcp-server-compat.ts
+@@ -0,0 +1,12 @@
++// Backported from get-bb/bb 77d3425 (MIT); Plugin SDK 0.6.214 predates HTTP MCP contributions.
++import { z } from "zod";
++
++export const bridgeMcpServerSchema = z
++  .object({
++    type: z.literal("http"),
++    name: z.string().min(1),
++    url: z.string().min(1),
++    headers: z.record(z.string(), z.string()),
++  })
++  .passthrough();
++export type BridgeMcpServer = z.infer<typeof bridgeMcpServerSchema>;
 diff --git a/src/bridge/provider-commands.ts b/src/bridge/provider-commands.ts
 index 1f014b194f47a97d00e0a6d59cb8efb2ea2f17ba..dc0f3311f917a00709a1adef3a73c12269abe694 100644
 --- a/src/bridge/provider-commands.ts
@@ -12259,10 +12497,19 @@ index d1f4f783343f1fcbde68792da0f4f47b37a71d26..88ee5e665bcacdd0812ff7667af9d1e0
      const params = buildClaudeSessionParams({
        threadId: "thread-1",
 diff --git a/src/session-params.ts b/src/session-params.ts
-index cbf39cac6c1a47314e7821bc38ae4228434b8945..3774e3e69d2fb6064d403521a347d18503f2de8e 100644
+index 58d8fdebea0e11b3cee8a349448c04434d684660..11284f8b29661ba1ff5ae6ee211faf945bcb8a84 100644
 --- a/src/session-params.ts
 +++ b/src/session-params.ts
-@@ -10,6 +10,7 @@ import {
+@@ -1,7 +1,7 @@
++import type { BridgeMcpServer } from "./bridge/mcp-server-compat.js";
+ import {
+   jsonValueSchema,
+   removeCommandMentionsFromPromptInput,
+-  type BridgeMcpServer,
+   type DynamicTool,
+   type InstructionMode,
+   type PromptInput,
+@@ -11,6 +11,7 @@ import {
    buildShellEnvOverrides,
  } from "@get-bb/plugin-sdk/provider-bridge";
  import { z } from "zod";
@@ -12270,7 +12517,7 @@ index cbf39cac6c1a47314e7821bc38ae4228434b8945..3774e3e69d2fb6064d403521a347d185
  import {
    toClaudePermissionMode,
    type ClaudePermissionMode,
-@@ -67,6 +68,7 @@ function buildClaudeCodeConfig(
+@@ -68,6 +69,7 @@ function buildClaudeCodeConfig(
  }
  
  export type ClaudeSessionExecutionOptions = RuntimePermissionPolicy & {
@@ -12278,7 +12525,7 @@ index cbf39cac6c1a47314e7821bc38ae4228434b8945..3774e3e69d2fb6064d403521a347d185
    model?: string | undefined;
    reasoningLevel?: ReasoningLevel | undefined;
    serviceTier?: ServiceTier | undefined;
-@@ -144,6 +146,7 @@ function buildInternalSessionParams(
+@@ -146,6 +148,7 @@ function buildInternalSessionParams(
      sandboxEnabled: args.options.sandboxEnabled,
      fullAccessApprovalsEnabled: args.options.fullAccessApprovalsEnabled,
      commandDescriptionsEnabled: args.options.commandDescriptionsEnabled,
@@ -12286,7 +12533,7 @@ index cbf39cac6c1a47314e7821bc38ae4228434b8945..3774e3e69d2fb6064d403521a347d185
      memoryEnabled: args.options.memoryEnabled,
      providerSubagentsEnabled: args.options.providerSubagentsEnabled,
      ...(dynamicTools && dynamicTools.length > 0 ? { dynamicTools } : {}),
-@@ -167,6 +170,7 @@ const claudeProviderOptionsSchema = z
+@@ -172,6 +175,7 @@ const claudeProviderOptionsSchema = z
    .passthrough();
  
  type ClaudeCanonicalExecutionOptions = RuntimePermissionPolicy & {
@@ -12294,7 +12541,7 @@ index cbf39cac6c1a47314e7821bc38ae4228434b8945..3774e3e69d2fb6064d403521a347d185
    model?: string | undefined;
    reasoningLevel?: ReasoningLevel | undefined;
    serviceTier?: ServiceTier | undefined;
-@@ -200,6 +204,7 @@ export function buildClaudeSessionParams(
+@@ -207,6 +211,7 @@ export function buildClaudeSessionParams(
      threadId: args.threadId,
      options: {
        ...args.options,
@@ -12302,7 +12549,7 @@ index cbf39cac6c1a47314e7821bc38ae4228434b8945..3774e3e69d2fb6064d403521a347d185
        skillRoots: args.skillRoots,
        claudeCodePermissionMode: providerOptions.claudeCodePermissionMode,
        workflowsEnabled: providerOptions.workflowsEnabled ?? false,
-@@ -255,6 +260,9 @@ export function buildClaudeTurnParams(
+@@ -262,6 +267,9 @@ export function buildClaudeTurnParams(
        input: args.input,
        claudeCodePermissionMode: providerOptions.claudeCodePermissionMode,
      }),

@@ -57,10 +57,10 @@ index 12a77d3b090bcc905a4d8e7b7667f2b1d025a8e8..7a259d86a84728e8bea245a6d88b8590
        passthrough: ["BB_CLAUDE_CODE_EXECUTABLE", "CLAUDE_CODE_OAUTH_TOKEN"],
      },
 diff --git a/src/bridge/bridge.ts b/src/bridge/bridge.ts
-index 119231c3fbd2475c0bf4a4021d6184a44c26d62b..7d6586d028c8db525d02d6ce5c3056d3d47546bd 100644
+index ddbd60082fb034a1c919528b0b2f02052df53cd2..7d18f9a7f155d475600f73c7eb3afacfafdf3e5c 100644
 --- a/src/bridge/bridge.ts
 +++ b/src/bridge/bridge.ts
-@@ -13,7 +13,6 @@ import {
+@@ -13,11 +13,9 @@ import {
    type ThreadDelta,
    BRIDGE_INBOUND_REQUEST_METHODS,
    BRIDGE_JSON_RPC_ERRORS,
@@ -68,7 +68,11 @@ index 119231c3fbd2475c0bf4a4021d6184a44c26d62b..7d6586d028c8db525d02d6ce5c3056d3
    PROVIDER_BRIDGE_PROTOCOL_VERSION,
    THREAD_DELTA_GRAMMAR_V3,
    THREAD_DELTA_NOTIFICATION_METHOD,
-@@ -27,27 +26,30 @@ import {
+-  threadStartParamsSchema as canonicalThreadStartParamsSchema,
+   turnStartParamsSchema as canonicalTurnStartParamsSchema,
+   turnSteerParamsSchema as canonicalTurnSteerParamsSchema,
+   type InitializeResult,
+@@ -27,27 +25,30 @@ import {
    decodeBridgeJsonRpcResponse,
    runBridgeRequest,
    shouldAutoDenyInteractiveRequest,
@@ -105,7 +109,7 @@ index 119231c3fbd2475c0bf4a4021d6184a44c26d62b..7d6586d028c8db525d02d6ce5c3056d3
    type PermissionResult,
    type SDKMessage,
  } from "@anthropic-ai/claude-agent-sdk";
-@@ -477,6 +479,26 @@ function resolvePendingSessionWork(
+@@ -479,6 +480,26 @@ function resolvePendingSessionWork(
    resolvePendingInteractiveRequests(threadSession, message);
  }
  
@@ -132,7 +136,7 @@ index 119231c3fbd2475c0bf4a4021d6184a44c26d62b..7d6586d028c8db525d02d6ce5c3056d3
  function applyChromeSetting(
    attachment: ThreadAttachment,
    enabled: boolean | undefined,
-@@ -1137,6 +1159,7 @@ function toSessionConstructionConfig(
+@@ -1140,6 +1161,7 @@ function toSessionConstructionConfig(
        permissionScope: params.permissionScope,
        plugins: params.plugins,
        sandboxEnabled: params.sandboxEnabled,
@@ -140,7 +144,7 @@ index 119231c3fbd2475c0bf4a4021d6184a44c26d62b..7d6586d028c8db525d02d6ce5c3056d3
      },
    };
  }
-@@ -2287,7 +2310,7 @@ function createForwardUserQuestionRequest(
+@@ -2290,7 +2312,7 @@ function createForwardUserQuestionRequest(
      });
  }
  
@@ -149,7 +153,16 @@ index 119231c3fbd2475c0bf4a4021d6184a44c26d62b..7d6586d028c8db525d02d6ce5c3056d3
  
  const requestAnswerResolutionSchema = z.object({
    kind: z.literal("request_answer"),
-@@ -3000,6 +3023,7 @@ async function runTurnInput(
+@@ -2971,7 +2993,7 @@ async function handleThreadFork(
+ }
+ 
+ async function toClaudeSessionParams(
+-  params: z.infer<typeof canonicalThreadStartParamsSchema>,
++  params: Extract<ClaudeCodeJsonRpcRequest, { method: "thread/start" }>["params"],
+ ): Promise<Record<string, unknown>> {
+   const roots =
+     configuredSkillRoots === null
+@@ -3015,6 +3037,7 @@ async function runTurnInput(
        applyTurnEnvironment(attachment, params.config);
      }
      applyChromeSetting(attachment, params.chromeEnabled);
@@ -158,10 +171,16 @@ index 119231c3fbd2475c0bf4a4021d6184a44c26d62b..7d6586d028c8db525d02d6ce5c3056d3
      applyContextWindowSetting(attachment, params.disable1MContext);
      applyArtifactSetting(attachment, params.artifactsEnabled);
 diff --git a/src/bridge/commands.ts b/src/bridge/commands.ts
-index 23574c0a3adee573d9860635c9f88d1001ec5d86..31292d379ebbac9073e5450883d2fb6a5a42701d 100644
+index e645cc3668d9dffcb8a559c2a07206412e5da9c1..12ddc4d5b3a15e5e8ff8252f9d948d70e7b36321 100644
 --- a/src/bridge/commands.ts
 +++ b/src/bridge/commands.ts
-@@ -5,7 +5,6 @@ import {
+@@ -1,12 +1,11 @@
++import { bridgeMcpServerSchema } from "./mcp-server-compat.js";
+ import {
+-  bridgeMcpServerSchema,
+   dynamicToolSchema,
+   initializeParamsSchema,
+   instructionModeValues,
    permissionEscalationValues,
    reasoningLevelSchema,
    runtimePermissionScopeValues,
@@ -169,7 +188,7 @@ index 23574c0a3adee573d9860635c9f88d1001ec5d86..31292d379ebbac9073e5450883d2fb6a
    threadDiscardParamsSchema as canonicalThreadDiscardParamsSchema,
    threadForkParamsSchema as canonicalThreadForkParamsSchema,
    threadResumeParamsSchema as canonicalThreadResumeParamsSchema,
-@@ -22,8 +21,18 @@ import {
+@@ -23,8 +22,18 @@ import {
    providerInstallationStatusParamsSchema,
  } from "@get-bb/plugin-sdk/provider-bridge";
  import { z } from "zod";
@@ -188,7 +207,7 @@ index 23574c0a3adee573d9860635c9f88d1001ec5d86..31292d379ebbac9073e5450883d2fb6a
  const bridgeInstructionModeSchema = z.enum(instructionModeValues);
  const bridgePermissionEscalationSchema = z
    .enum(permissionEscalationValues)
-@@ -42,6 +51,7 @@ const bridgeClaudePluginsSchema = z
+@@ -43,6 +52,7 @@ const bridgeClaudePluginsSchema = z
    .optional();
  
  export const claudeThreadStartParamsSchema = z.object({
@@ -196,7 +215,7 @@ index 23574c0a3adee573d9860635c9f88d1001ec5d86..31292d379ebbac9073e5450883d2fb6a
    threadId: z.string(),
    cwd: z.string(),
    baseInstructions: z.string(),
-@@ -82,6 +92,7 @@ export const claudeThreadForkParamsSchema =
+@@ -84,6 +94,7 @@ export const claudeThreadForkParamsSchema =
    });
  
  export const claudeTurnStartParamsSchema = z.object({
@@ -204,7 +223,7 @@ index 23574c0a3adee573d9860635c9f88d1001ec5d86..31292d379ebbac9073e5450883d2fb6a
    threadId: z.string(),
    providerThreadId: z.string().nullable(),
    input: z.array(z.unknown()),
-@@ -109,6 +120,9 @@ export const claudeTurnSteerParamsSchema = claudeTurnStartParamsSchema
+@@ -111,6 +122,9 @@ export const claudeTurnSteerParamsSchema = claudeTurnStartParamsSchema
    .omit({ config: true })
    .extend({ expectedTurnId: z.string() });
  
@@ -214,7 +233,7 @@ index 23574c0a3adee573d9860635c9f88d1001ec5d86..31292d379ebbac9073e5450883d2fb6a
  const claudeCodeCommandSchema = z.discriminatedUnion("method", [
    z.object({
      method: z.literal("initialize"),
-@@ -120,23 +134,23 @@ const claudeCodeCommandSchema = z.discriminatedUnion("method", [
+@@ -122,35 +136,41 @@ const claudeCodeCommandSchema = z.discriminatedUnion("method", [
    }),
    z.object({
      method: z.literal("commands/list"),
@@ -243,6 +262,38 @@ index 23574c0a3adee573d9860635c9f88d1001ec5d86..31292d379ebbac9073e5450883d2fb6a
    }),
    z.object({
      method: z.literal("thread/start"),
+-    params: canonicalThreadStartParamsSchema,
++    params: canonicalThreadStartParamsSchema.extend({
++      mcpServers: z.array(bridgeMcpServerSchema).optional(),
++    }),
+   }),
+   z.object({
+     method: z.literal("thread/resume"),
+-    params: canonicalThreadResumeParamsSchema,
++    params: canonicalThreadResumeParamsSchema.extend({
++      mcpServers: z.array(bridgeMcpServerSchema).optional(),
++    }),
+   }),
+   z.object({
+     method: z.literal("thread/fork"),
+-    params: canonicalThreadForkParamsSchema,
++    params: canonicalThreadForkParamsSchema.extend({
++      mcpServers: z.array(bridgeMcpServerSchema).optional(),
++    }),
+   }),
+   z.object({
+     method: z.literal("turn/start"),
+diff --git a/src/bridge/contributed-mcp-servers.ts b/src/bridge/contributed-mcp-servers.ts
+index ca623a61118334ea9ceaf820bc5eee5488bcfa9f..5f10606665b0312511e880c4687772e31e435fca 100644
+--- a/src/bridge/contributed-mcp-servers.ts
++++ b/src/bridge/contributed-mcp-servers.ts
+@@ -1,5 +1,5 @@
+ import type { McpHttpServerConfig } from "@anthropic-ai/claude-agent-sdk";
+-import type { BridgeMcpServer } from "@get-bb/plugin-sdk/provider-bridge";
++import type { BridgeMcpServer } from "./mcp-server-compat.js";
+ import { BB_BRIDGE_MCP_SERVER_NAME } from "../tool-classification.js";
+ 
+ export function buildContributedMcpServers(
 diff --git a/src/bridge/maintenance-compat.ts b/src/bridge/maintenance-compat.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..9b7d0e83f43d95eff2460801a5c95171d3f782f0
@@ -361,6 +412,24 @@ index 0000000000000000000000000000000000000000..9b7d0e83f43d95eff2460801a5c95171
 +    return null;
 +  }
 +}
+diff --git a/src/bridge/mcp-server-compat.ts b/src/bridge/mcp-server-compat.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..77d8722d4410f33be657c81c87c530569d387f3a
+--- /dev/null
++++ b/src/bridge/mcp-server-compat.ts
+@@ -0,0 +1,12 @@
++// Backported from get-bb/bb 77d3425 (MIT); Plugin SDK 0.6.214 predates HTTP MCP contributions.
++import { z } from "zod";
++
++export const bridgeMcpServerSchema = z
++  .object({
++    type: z.literal("http"),
++    name: z.string().min(1),
++    url: z.string().min(1),
++    headers: z.record(z.string(), z.string()),
++  })
++  .passthrough();
++export type BridgeMcpServer = z.infer<typeof bridgeMcpServerSchema>;
 diff --git a/src/bridge/provider-commands.ts b/src/bridge/provider-commands.ts
 index 1f014b194f47a97d00e0a6d59cb8efb2ea2f17ba..dc0f3311f917a00709a1adef3a73c12269abe694 100644
 --- a/src/bridge/provider-commands.ts
@@ -2472,10 +2541,19 @@ index 0000000000000000000000000000000000000000..de3f7a73c3bde5938a9089c438d8060a
 +  }
 +}
 diff --git a/src/session-params.ts b/src/session-params.ts
-index cbf39cac6c1a47314e7821bc38ae4228434b8945..3774e3e69d2fb6064d403521a347d18503f2de8e 100644
+index 58d8fdebea0e11b3cee8a349448c04434d684660..11284f8b29661ba1ff5ae6ee211faf945bcb8a84 100644
 --- a/src/session-params.ts
 +++ b/src/session-params.ts
-@@ -10,6 +10,7 @@ import {
+@@ -1,7 +1,7 @@
++import type { BridgeMcpServer } from "./bridge/mcp-server-compat.js";
+ import {
+   jsonValueSchema,
+   removeCommandMentionsFromPromptInput,
+-  type BridgeMcpServer,
+   type DynamicTool,
+   type InstructionMode,
+   type PromptInput,
+@@ -11,6 +11,7 @@ import {
    buildShellEnvOverrides,
  } from "@get-bb/plugin-sdk/provider-bridge";
  import { z } from "zod";
@@ -2483,7 +2561,7 @@ index cbf39cac6c1a47314e7821bc38ae4228434b8945..3774e3e69d2fb6064d403521a347d185
  import {
    toClaudePermissionMode,
    type ClaudePermissionMode,
-@@ -67,6 +68,7 @@ function buildClaudeCodeConfig(
+@@ -68,6 +69,7 @@ function buildClaudeCodeConfig(
  }
  
  export type ClaudeSessionExecutionOptions = RuntimePermissionPolicy & {
@@ -2491,7 +2569,7 @@ index cbf39cac6c1a47314e7821bc38ae4228434b8945..3774e3e69d2fb6064d403521a347d185
    model?: string | undefined;
    reasoningLevel?: ReasoningLevel | undefined;
    serviceTier?: ServiceTier | undefined;
-@@ -144,6 +146,7 @@ function buildInternalSessionParams(
+@@ -146,6 +148,7 @@ function buildInternalSessionParams(
      sandboxEnabled: args.options.sandboxEnabled,
      fullAccessApprovalsEnabled: args.options.fullAccessApprovalsEnabled,
      commandDescriptionsEnabled: args.options.commandDescriptionsEnabled,
@@ -2499,7 +2577,7 @@ index cbf39cac6c1a47314e7821bc38ae4228434b8945..3774e3e69d2fb6064d403521a347d185
      memoryEnabled: args.options.memoryEnabled,
      providerSubagentsEnabled: args.options.providerSubagentsEnabled,
      ...(dynamicTools && dynamicTools.length > 0 ? { dynamicTools } : {}),
-@@ -167,6 +170,7 @@ const claudeProviderOptionsSchema = z
+@@ -172,6 +175,7 @@ const claudeProviderOptionsSchema = z
    .passthrough();
  
  type ClaudeCanonicalExecutionOptions = RuntimePermissionPolicy & {
@@ -2507,7 +2585,7 @@ index cbf39cac6c1a47314e7821bc38ae4228434b8945..3774e3e69d2fb6064d403521a347d185
    model?: string | undefined;
    reasoningLevel?: ReasoningLevel | undefined;
    serviceTier?: ServiceTier | undefined;
-@@ -200,6 +204,7 @@ export function buildClaudeSessionParams(
+@@ -207,6 +211,7 @@ export function buildClaudeSessionParams(
      threadId: args.threadId,
      options: {
        ...args.options,
@@ -2515,7 +2593,7 @@ index cbf39cac6c1a47314e7821bc38ae4228434b8945..3774e3e69d2fb6064d403521a347d185
        skillRoots: args.skillRoots,
        claudeCodePermissionMode: providerOptions.claudeCodePermissionMode,
        workflowsEnabled: providerOptions.workflowsEnabled ?? false,
-@@ -255,6 +260,9 @@ export function buildClaudeTurnParams(
+@@ -262,6 +267,9 @@ export function buildClaudeTurnParams(
        input: args.input,
        claudeCodePermissionMode: providerOptions.claudeCodePermissionMode,
      }),

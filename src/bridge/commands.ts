@@ -1,3 +1,4 @@
+import { bridgeMcpServerSchema } from "./mcp-server-compat.js";
 import {
   dynamicToolSchema,
   initializeParamsSchema,
@@ -76,6 +77,7 @@ export const claudeThreadStartParamsSchema = z.object({
   providerSubagentsEnabled: z.boolean().optional(),
   instructionMode: bridgeInstructionModeSchema,
   dynamicTools: z.array(dynamicToolSchema).optional(),
+  mcpServers: z.array(bridgeMcpServerSchema).optional(),
 });
 
 export const claudeThreadResumeParamsSchema =
@@ -154,15 +156,21 @@ const claudeCodeCommandSchema = z.discriminatedUnion("method", [
   }),
   z.object({
     method: z.literal("thread/start"),
-    params: canonicalThreadStartParamsSchema,
+    params: canonicalThreadStartParamsSchema.extend({
+      mcpServers: z.array(bridgeMcpServerSchema).optional(),
+    }),
   }),
   z.object({
     method: z.literal("thread/resume"),
-    params: canonicalThreadResumeParamsSchema,
+    params: canonicalThreadResumeParamsSchema.extend({
+      mcpServers: z.array(bridgeMcpServerSchema).optional(),
+    }),
   }),
   z.object({
     method: z.literal("thread/fork"),
-    params: canonicalThreadForkParamsSchema,
+    params: canonicalThreadForkParamsSchema.extend({
+      mcpServers: z.array(bridgeMcpServerSchema).optional(),
+    }),
   }),
   z.object({
     method: z.literal("turn/start"),

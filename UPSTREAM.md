@@ -14,20 +14,20 @@ instructions to reproduce and verify them.
 
 The package version follows
 `<upstream-provider-version>-telemetry.<revision>+upstream.<short-sha>`.
-The current version is `0.1.0-telemetry.20+upstream.b007ffd`:
+The current version is `0.1.0-telemetry.21+upstream.e2445b0`:
 
 - `0.1.0` is the upstream BB provider package version, not the Claude Code CLI
   or Agent SDK version.
-- `telemetry.20` is this fork's release revision. Increment it for every release,
+- `telemetry.21` is this fork's release revision. Increment it for every release,
   including local fixes and upstream imports, even if upstream stays at `0.1.0`.
-- `upstream.b007ffd` identifies the latest fully imported upstream baseline.
+- `upstream.e2445b0` identifies the latest fully imported upstream baseline.
   Use the first seven characters of its commit SHA; keep the full SHA and
   import date below and in the comparison-patch generator.
 
 This is valid SemVer. Build metadata after `+` does not affect version ordering;
 `telemetry.<revision>` determines the order of fork releases for the same base.
 A local fix after this release would be
-`0.1.0-telemetry.21+upstream.b007ffd`. A later upstream import would increment the
+`0.1.0-telemetry.22+upstream.e2445b0`. A later upstream import would increment the
 revision again and replace the SHA with the newly imported baseline.
 
 ## Imported upstream fixes
@@ -739,6 +739,63 @@ was performed. Existing host/UI and external Account Pooler limitations remain.
 SQLite 13.0.3 is a development/test dependency with packaged N-API prebuilds;
 this standalone import does not replace the host's runtime database.
 The vendored Vitest sandbox helper and all its regressions remain in place.
+
+Provider identity, request telemetry, cache-write lifetime breakdown, per-thread
+TTL and tooltips, standalone packaging, and fork regressions are preserved.
+No live Claude requests, plugin reload, host update, automation creation,
+worker agents, or push were performed.
+
+## HTTP MCP and session lookup sync, 2026-12-08
+
+Imported both provider commits after `b007ffd`, oldest first, through
+[`e2445b0`](https://github.com/get-bb/bb/commit/e2445b06cf7e37a233c074d3c9abfc65d5497684):
+
+- [`77d3425`](https://github.com/get-bb/bb/commit/77d3425401123b3b965945c35916c76faabd3e3e)
+  (2026-12-06), "Let a plugin add HTTP MCP servers to agent sessions, and hand the MCP gateway to Claude Code, Codex and ACP agents (#8914)":
+  advertise HTTP MCP support, validate and forward contributed server URLs and
+  headers alongside the internal tool server, reserve `bb-bridge`, and rebuild
+  resident sessions when contributions change. Contributed tools are not added
+  to the internal tool auto-allow list. Includes all three upstream regressions
+  and the session-params formatting change.
+- [`e2445b0`](https://github.com/get-bb/bb/commit/e2445b06cf7e37a233c074d3c9abfc65d5497684)
+  (2026-12-08), "Do per-file disk work 16 at a time in skill listing, plugin hashing, installs and process checks (#9047)":
+  probe saved Claude session project folders with concurrency 16, retaining
+  listing-order precedence and early stopping. Includes the 60-folder fork
+  regression with empty transcript copies.
+
+The initial checkout was clean at dispatched HEAD
+`55c1ee9fa2d8637a430a3fd9776ec387d6333161`, with the expected imported baseline.
+GitHub history pinned to the target confirms exactly these two provider commits;
+compare confirms baseline ancestry. Every provider file from all three exact
+archives was compared, and both ordered patches were applied without replacing
+fork files wholesale. Upstream package version remains `0.1.0`; revision increases
+once from 20 to `0.1.0-telemetry.21+upstream.e2445b0`. The full imported baseline
+is `e2445b06cf7e37a233c074d3c9abfc65d5497684`; its 104 provider files have generator
+`digest()` SHA-256
+`35d093a4a99383777513af766b14ddc92c80524f9da8a0680bf9fb8383974ec0`.
+
+### SDK and host compatibility
+
+npm returns 404 for Plugin SDK 0.6.236, which exports `bridgeMcpServerSchema`
+and `BridgeMcpServer`. The exact passthrough schema/type is backported in
+`src/bridge/mcp-server-compat.ts`. Canonical start/resume/fork request schemas
+are extended to validate contributions; the session conversion uses that parsed
+request type. Additional regressions cover all three methods, omitted fields,
+malformed servers and future-field passthrough. Plugin SDK pin and package host
+floor remain 0.6.214, with no `bb plugin types` repinning. The existing initialize
+capability type accepts the new HTTP advertisement. Agent SDK 0.3.337 supports
+HTTP MCP configs already; no runtime dependency or CLI minimum is added.
+
+Receiving contributions requires #8914's BB server, runtime, bridge adapter,
+and host-daemon protocol >=293. The updated MCP gateway additionally requires
+host SDK >=0.6.236 and an enabled connection; its route and per-thread token are
+supplied by that external plugin. Older hosts supply no contributions, retaining
+existing provider behavior. The provider changes are fully imported; this
+standalone package cannot supply the host routing or gateway. #9047's SDK
+0.6.243 skill-index performance improvements and other monorepo optimizations
+are outside this provider and do not require repinning its SDK. Session lookup
+uses the exact local upstream helper and introduces no new host requirement.
+Existing host/UI and Account Pooler limitations remain in effect.
 
 Provider identity, request telemetry, cache-write lifetime breakdown, per-thread
 TTL and tooltips, standalone packaging, and fork regressions are preserved.

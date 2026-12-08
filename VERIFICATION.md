@@ -922,3 +922,56 @@ No live Claude requests, live browser/card checks, Windows native checks,
 plugin reload, host update, automation creation, worker agents, or push occurred.
 The opt-in live test remained disabled. The local integration commit uses
 per-command disabled signing without changing persistent Git settings.
+
+## HTTP MCP and session lookup sync, 2026-12-08
+
+Before editing, the checkout was clean at dispatched HEAD
+`55c1ee9fa2d8637a430a3fd9776ec387d6333161`, and the imported baseline matched
+`b007ffd1864ca7d877c79addbd0f910a79862e44`. GitHub provider history pinned to
+`e2445b06cf7e37a233c074d3c9abfc65d5497684` confirms exactly the two dispatched
+commits, oldest first; compare confirms the baseline is the merge base.
+Every provider file from baseline, intermediate and target archives was compared.
+Both ordered provider patches applied cleanly, followed by deliberate standalone
+SDK compatibility adaptations. All upstream regressions are included.
+The target package remains 0.1.0; revision increases once from 20 to
+`0.1.0-telemetry.21+upstream.e2445b0`. Both root lockfile versions, baseline
+links and the 104-file exact target checksum are updated (see UPSTREAM.md).
+
+Final automated checks:
+
+- `npm run typecheck`: passed. Initial import failed on missing SDK exports
+  and an unknown canonical MCP field; exact schema/type backports and parsed
+  request typing resolved these failures without upgrading dependencies.
+- `npm test`: 588 passed, 1 opt-in live SDK test skipped (43 files passed,
+  1 skipped) on Vitest 5.1.2. The initial suite before adding compatibility
+  regressions also passed (585 tests). Includes upstream HTTP server mapping,
+  reserved-name handling, resident-session reuse/rebuild, and 60-project fork
+  regressions. Three additional cases validate start/resume/fork contribution
+  schemas with omitted fields, invalid inputs and future-field passthrough.
+  Existing telemetry, cache lifetime, TTL/tooltips, elicitation, conformance,
+  calibration, public-import and temporary sandbox coverage remains intact.
+- `npm run lint:type-aware`: passed, including typecheck.
+- `npm run build`: passed for server, host and frontend. The informational
+  warning reports pinned SDK 0.6.214 versus build-host SDK 0.6.216; no
+  `bb plugin types` repinning occurred.
+- Both comparison patches regenerated against the exact target archive;
+  generator `--check` verifies freshness, application and resulting contents.
+- Working-tree and staged `git diff --check`: passed.
+
+npm returns 404 for SDK 0.6.236. Its exact HTTP MCP passthrough schema/type is
+backported locally; canonical request parsing validates the new field instead
+of leaving it as unknown SDK passthrough data. Runtime SDK pin and package host
+floor remain 0.6.214. No dependencies or lockfile resolutions changed apart from
+the two root version entries. Agent SDK 0.3.337 already supports HTTP servers.
+New contributions require #8914 BB server/runtime and daemon protocol >=293;
+the external updated MCP gateway requires host SDK >=0.6.236 and supplies its
+own per-thread token. Older hosts retain operation without contributions.
+#9047's external skill-index SDK bump to 0.6.243 is not a provider dependency.
+All provider changes are imported; external host/gateway and other monorepo
+changes remain outside this standalone package. Existing compatibility limits
+in UPSTREAM.md still apply.
+
+No live Claude requests, live HTTP MCP gateway session, Windows native checks,
+plugin reload, host update, automation creation, worker agents, or push occurred.
+The live test stayed opt-in and disabled. The local integration commit uses
+per-command disabled signing without changing persistent Git settings.
