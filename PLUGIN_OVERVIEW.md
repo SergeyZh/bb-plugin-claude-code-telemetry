@@ -5,7 +5,7 @@ provider and uses the same native login and CLI.
 ## Differences from the built-in provider
 
 Compared with the original provider at
-[e2445b0 (2026-12-08)](https://github.com/get-bb/bb/tree/e2445b06cf7e37a233c074d3c9abfc65d5497684/plugins/provider-claude-code):
+[01e9f92 (2026-12-08)](https://github.com/get-bb/bb/tree/01e9f924e9b7fa8edca5895c4226a3774193caad/plugins/provider-claude-code):
 
 - Usage is reported for observed main-agent requests, with message-ID
   deduplication, instead of only a final turn aggregate. Unobserved usage is
@@ -82,3 +82,18 @@ MCP sign-in warning grouping requires #8336 and host-daemon protocol >=286.
 Keeping the context breakdown during estimates needs #8288's BB thread-view
 changes. The provider alone cannot add either host behavior. See the
 [full import notes](UPSTREAM.md#mcp-fork-usage-and-context-sync-2026-12-02).
+
+## Update discovery and initialization sync
+
+The 2026-12-09 import reads `autoUpdatesChannel` from user and managed Claude
+settings instead of running `claude doctor`. Default-path native installations
+use Claude's release server; other installations use npm channel tags. Unknown
+release versions produce no update action, and external package-manager installs
+remain managed by their installer.
+
+New sessions and turn input wait for the SDK initialization handshake. Failed
+launches return the initialization error without accepting input or recording a
+new provider identity. Sessions without accepted input remain fresh on rebuild
+or same-attachment resume. No new host, SDK, CLI or wire requirement is added;
+existing requirements above remain. See the
+[import notes](UPSTREAM.md#update-discovery-and-initialization-sync-2026-12-09).

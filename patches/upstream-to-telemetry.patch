@@ -175,10 +175,10 @@ index 0000000000000000000000000000000000000000..2d6c97c2ceb3913ec3af0128ea6684c0
 +OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 +SOFTWARE.
 diff --git a/PLUGIN_OVERVIEW.md b/PLUGIN_OVERVIEW.md
-index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..ecbbf3e16aabca827b5ef142cdc28fb979e721c2 100644
+index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..3471fa32f3e478459a15bc7a58fe96081ba6910b 100644
 --- a/PLUGIN_OVERVIEW.md
 +++ b/PLUGIN_OVERVIEW.md
-@@ -1,23 +1,84 @@
+@@ -1,23 +1,99 @@
 -Start a thread, pick Claude Code, and let it work in your repository from bb. The plugin drives the Claude Code CLI on the host machine. It streams the agent's work into the bb timeline.
 +Inspect Claude usage per observed request and choose a cache lifetime for each
 +thread. This experimental fork installs alongside BB's built-in Claude Code
@@ -194,7 +194,7 @@ index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..ecbbf3e16aabca827b5ef142cdc28fb9
 -  from your home directory and project.
 -- Health, usage, and install status for Claude Code on each host, with an install or update action.
 +Compared with the original provider at
-+[e2445b0 (2026-12-08)](https://github.com/get-bb/bb/tree/e2445b06cf7e37a233c074d3c9abfc65d5497684/plugins/provider-claude-code):
++[01e9f92 (2026-12-08)](https://github.com/get-bb/bb/tree/01e9f924e9b7fa8edca5895c4226a3774193caad/plugins/provider-claude-code):
  
 -## Settings
 +- Usage is reported for observed main-agent requests, with message-ID
@@ -279,18 +279,33 @@ index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..ecbbf3e16aabca827b5ef142cdc28fb9
 +Keeping the context breakdown during estimates needs #8288's BB thread-view
 +changes. The provider alone cannot add either host behavior. See the
 +[full import notes](UPSTREAM.md#mcp-fork-usage-and-context-sync-2026-12-02).
++
++## Update discovery and initialization sync
++
++The 2026-12-09 import reads `autoUpdatesChannel` from user and managed Claude
++settings instead of running `claude doctor`. Default-path native installations
++use Claude's release server; other installations use npm channel tags. Unknown
++release versions produce no update action, and external package-manager installs
++remain managed by their installer.
++
++New sessions and turn input wait for the SDK initialization handshake. Failed
++launches return the initialization error without accepting input or recording a
++new provider identity. Sessions without accepted input remain fresh on rebuild
++or same-attachment resume. No new host, SDK, CLI or wire requirement is added;
++existing requirements above remain. See the
++[import notes](UPSTREAM.md#update-discovery-and-initialization-sync-2026-12-09).
 diff --git a/README.md b/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..a1e46e0b04eea3c5f7b4d4ec5d1abde9de5a2655
+index 0000000000000000000000000000000000000000..f8ad227c55a68e9055071b7385067a636317ddfd
 --- /dev/null
 +++ b/README.md
-@@ -0,0 +1,265 @@
+@@ -0,0 +1,269 @@
 +# Claude Code Telemetry for BB
 +
 +A standalone fork of BB's Claude Code provider, installed alongside it.
 +
 +- Plugin and provider ID: `claude-code-telemetry`
-+- Version: `0.1.0-telemetry.21+upstream.e2445b0` (see [versioning](UPSTREAM.md#versioning))
++- Version: `0.1.0-telemetry.22+upstream.01e9f92` (see [versioning](UPSTREAM.md#versioning))
 +- Picker name: **Claude Code Telemetry**
 +- Original provider: `claude-code`, unchanged
 +
@@ -305,7 +320,7 @@ index 0000000000000000000000000000000000000000..a1e46e0b04eea3c5f7b4d4ec5d1abde9
 +existing threads keep their provider, and the built-in provider stays available.
 +
 +This comparison is against the original provider at
-+[`e2445b0` (2026-12-08)](https://github.com/get-bb/bb/tree/e2445b06cf7e37a233c074d3c9abfc65d5497684/plugins/provider-claude-code),
++[`01e9f92` (2026-12-08)](https://github.com/get-bb/bb/tree/01e9f924e9b7fa8edca5895c4226a3774193caad/plugins/provider-claude-code),
 +the latest upstream provider revision imported into this fork.
 +
 +| Capability | Original provider at this revision | Claude Code Telemetry |
@@ -341,13 +356,17 @@ index 0000000000000000000000000000000000000000..a1e46e0b04eea3c5f7b4d4ec5d1abde9
 +
 +## Limitations and compatibility
 +
-+The latest import adds plugin-contributed HTTP MCP servers and probes saved
-+session folders up to 16 at a time. HTTP MCP contributions require BB's #8914
++The latest import reads the update channel from Claude settings and waits for
++Claude initialization before confirming a new session or accepting input. It
++adds no host, SDK or CLI requirement. See
++[latest import notes](UPSTREAM.md#update-discovery-and-initialization-sync-2026-12-09).
++
++Plugin-contributed HTTP MCP servers require BB's #8914
 +server/runtime support, host-daemon protocol >=293, and a contributing plugin
 +(such as the updated MCP gateway, requiring host SDK >=0.6.236). Older hosts
 +continue without contributions. The SDK pin and package floor remain 0.6.214;
 +the exact new MCP schema is backported because SDK 0.6.236 is unpublished.
-+See [latest import notes](UPSTREAM.md#http-mcp-and-session-lookup-sync-2026-12-08).
++See [HTTP MCP import notes](UPSTREAM.md#http-mcp-and-session-lookup-sync-2026-12-08).
 +Remote pooled Claude requests still require the matching Account Pooler #8748
 +update to supply the dedicated token header.
 +
@@ -552,10 +571,10 @@ index 0000000000000000000000000000000000000000..a1e46e0b04eea3c5f7b4d4ec5d1abde9
 +[full import notes](UPSTREAM.md#mcp-fork-usage-and-context-sync-2026-12-02).
 diff --git a/UPSTREAM.md b/UPSTREAM.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..554acfa8f2542aba941d04fc4085aac6cc67f56f
+index 0000000000000000000000000000000000000000..c96cc36a80d9f051535bab34f20986a3ab0f9bbf
 --- /dev/null
 +++ b/UPSTREAM.md
-@@ -0,0 +1,803 @@
+@@ -0,0 +1,863 @@
 +# Upstream
 +
 +Forked from https://github.com/get-bb/bb/tree/916d684ac23d0b0de82c09cfc7553a50287d2188/plugins/provider-claude-code
@@ -572,20 +591,20 @@ index 0000000000000000000000000000000000000000..554acfa8f2542aba941d04fc4085aac6
 +
 +The package version follows
 +`<upstream-provider-version>-telemetry.<revision>+upstream.<short-sha>`.
-+The current version is `0.1.0-telemetry.21+upstream.e2445b0`:
++The current version is `0.1.0-telemetry.22+upstream.01e9f92`:
 +
 +- `0.1.0` is the upstream BB provider package version, not the Claude Code CLI
 +  or Agent SDK version.
-+- `telemetry.21` is this fork's release revision. Increment it for every release,
++- `telemetry.22` is this fork's release revision. Increment it for every release,
 +  including local fixes and upstream imports, even if upstream stays at `0.1.0`.
-+- `upstream.e2445b0` identifies the latest fully imported upstream baseline.
++- `upstream.01e9f92` identifies the latest fully imported upstream baseline.
 +  Use the first seven characters of its commit SHA; keep the full SHA and
 +  import date below and in the comparison-patch generator.
 +
 +This is valid SemVer. Build metadata after `+` does not affect version ordering;
 +`telemetry.<revision>` determines the order of fork releases for the same base.
 +A local fix after this release would be
-+`0.1.0-telemetry.22+upstream.e2445b0`. A later upstream import would increment the
++`0.1.0-telemetry.23+upstream.01e9f92`. A later upstream import would increment the
 +revision again and replace the SHA with the newly imported baseline.
 +
 +## Imported upstream fixes
@@ -1359,12 +1378,72 @@ index 0000000000000000000000000000000000000000..554acfa8f2542aba941d04fc4085aac6
 +TTL and tooltips, standalone packaging, and fork regressions are preserved.
 +No live Claude requests, plugin reload, host update, automation creation,
 +worker agents, or push were performed.
++
++## Update discovery and initialization sync, 2026-12-09
++
++Imported both provider commits after `e2445b0`, oldest first, through
++[`01e9f92`](https://github.com/get-bb/bb/commit/01e9f924e9b7fa8edca5895c4226a3774193caad):
++
++- [`d81d7fb`](https://github.com/get-bb/bb/commit/d81d7fb9d62c8cd609034ab99ffe35d3394372be)
++  (2026-12-08), "Read Claude's update channel from settings instead of running claude doctor (#9081)":
++  read `autoUpdatesChannel` from user settings, managed settings and sorted
++  managed drop-ins, with later valid values taking precedence and `latest`
++  as default. Default-path native installs use Claude's release server; other
++  installs use npm channel tags. Unknown versions report no update, and the
++  update action is limited to npm-global and recognized native installs.
++  Includes all installation and channel regressions, retaining local
++  maintenance-helper imports.
++- [`01e9f92`](https://github.com/get-bb/bb/commit/01e9f924e9b7fa8edca5895c4226a3774193caad)
++  (2026-12-08), "Wait for Claude initialization before accepting a thread start or its input (#9114)":
++  await SDK initialization before confirming a fresh session or pushing input.
++  Failed launches close without publishing a new identity or accepting input,
++  and errors retain stderr context. Track whether input has been accepted so
++  rebuilds and same-attachment resumes use `sessionId` until a resumable
++  conversation exists. Includes the refused-launch regression and all upstream
++  adjustments to bridge tests, with the standalone provider ID.
++
++The initial checkout was clean at dispatched HEAD
++`5ddaea89d964ee198d30706f4188d5e8a0db13e1`, and its imported baseline matched
++`e2445b06cf7e37a233c074d3c9abfc65d5497684`. GitHub history pinned to the target
++confirms exactly these two provider commits; compare confirms the baseline is
++the merge base. Every provider file from all three exact archives was compared.
++The ordered changed-file sets match the complete GitHub commit file lists;
++patches were applied in order without replacing fork files wholesale.
++The target package remains `0.1.0`; revision increases once from 21 to
++`0.1.0-telemetry.22+upstream.01e9f92`. The full imported baseline is
++`01e9f924e9b7fa8edca5895c4226a3774193caad`; its 104 provider files have generator
++`digest()` SHA-256
++`57cc3fd550ceb7a481764f0f6189cd1d9d651179a49e9cb0ccb0e0c17935b800`.
++
++### SDK and host compatibility
++
++Neither commit introduces a new BB host API, Plugin SDK API, wire protocol,
++runtime dependency or Claude CLI minimum. Agent SDK 0.3.337 already provides
++`Query.initializationResult()`. Plugin SDK pin and package floor remain
++0.6.214; dependencies and lockfile resolutions are unchanged. Thread start now
++includes the process initialization handshake; live startup timing was not
++measured here. Existing host/UI and external Account Pooler requirements remain.
++
++The target's two changes outside the provider are test infrastructure only:
++a controlled query gains `initializationResult`, and the recording replay child
++answers initialization before user input. This fork's scripted conformance and
++calibration queries already expose initialization mocks, and its tests do not
++use that SDK recording replay child or the monorepo permission-change fixture.
++No SDK repinning or helper backport is needed for this import. Older external
++recording replay harnesses must adopt #9114's initialization ordering before
++replaying this provider; this is a test-tooling limitation, not a host runtime
++requirement.
++
++Provider identity, request telemetry, cache-write lifetime breakdown, per-thread
++TTL and tooltips, standalone packaging, and fork regressions are preserved.
++No live Claude requests, plugin reload, host update, automation creation,
++worker agents, or push were performed.
 diff --git a/VERIFICATION.md b/VERIFICATION.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..87d837da817903b23c8cd1b7b5d0c2b436daa6af
+index 0000000000000000000000000000000000000000..1ad273692dc01749488a2560ce5f32d962d97572
 --- /dev/null
 +++ b/VERIFICATION.md
-@@ -0,0 +1,977 @@
+@@ -0,0 +1,1027 @@
 +# Verification
 +
 +Verified locally on 2026-11-01 with BB 0.48.1 and Plugin SDK 0.6.104.
@@ -2342,6 +2421,56 @@ index 0000000000000000000000000000000000000000..87d837da817903b23c8cd1b7b5d0c2b4
 +plugin reload, host update, automation creation, worker agents, or push occurred.
 +The live test stayed opt-in and disabled. The local integration commit uses
 +per-command disabled signing without changing persistent Git settings.
++
++## Update discovery and initialization sync, 2026-12-09
++
++Before editing, the checkout was clean at dispatched HEAD
++`5ddaea89d964ee198d30706f4188d5e8a0db13e1`, and the imported baseline matched
++`e2445b06cf7e37a233c074d3c9abfc65d5497684`. GitHub provider history pinned to
++`01e9f924e9b7fa8edca5895c4226a3774193caad` confirms exactly the two dispatched
++commits, oldest first; compare confirms the baseline is the merge base.
++Every provider file from baseline, intermediate and target archives was compared;
++the changed-file sets match both complete GitHub commit file lists. Both ordered
++patches applied cleanly with local maintenance imports and provider ID adapted.
++All upstream provider regressions and existing fork coverage are retained.
++The target package remains `0.1.0`; revision increases once from 21 to
++`0.1.0-telemetry.22+upstream.01e9f92`. Both root lockfile versions and baseline
++links are updated. The generator checksum covers all 104 target provider files
++from the exact archive (see UPSTREAM.md).
++
++Final automated checks:
++
++- `npm run typecheck`: passed.
++- `npm test`: 596 passed, 1 opt-in live SDK test skipped (43 files passed,
++  1 skipped) on Vitest 5.1.2. Includes update discovery without `claude doctor`,
++  native release channel/error handling, npm formats, settings precedence,
++  refused initialization with retry, and fresh-session rebuild handling.
++  Existing telemetry, cache-write lifetimes, TTL/tooltips, elicitation,
++  conformance/calibration, public-import and temporary sandbox coverage passed.
++- `npm run lint:type-aware`: passed, including typecheck.
++- `npm run build`: passed for server, host and frontend on BB 0.51.0. The
++  informational warning reports pinned SDK 0.6.214 versus build-host SDK
++  0.6.216; no `bb plugin types` repinning occurred. All three artifact metadata
++  files retain `claude-code-telemetry` and the new package version.
++- Both comparison patches regenerated against the exact target archive;
++  generator `--check` verifies freshness, application and resulting contents.
++- Working-tree and staged `git diff --check`: passed.
++
++No new host, SDK, wire, dependency or CLI requirement is introduced. Existing
++Agent SDK 0.3.337 supports the initialization handshake. Plugin SDK pin and
++package host floor remain 0.6.214; only the two root lockfile version entries
++changed. The upstream monorepo's permission-change mock and recording replay
++child changes are test tooling, not runtime dependencies. The local scripted
++conformance/calibration queries already have initialization mocks and do not
++use that recording replay child. External older recording replay harnesses
++need #9114's initialization ordering; no new compatibility is claimed for them.
++Existing host/UI and Account Pooler limitations in UPSTREAM.md remain in effect.
++
++No live Claude requests, live update discovery, startup latency measurements,
++live browser checks, Windows native checks, plugin reload, host update,
++automation creation, worker agents, or push occurred. The live test remained
++opt-in and disabled. The local integration commit uses per-command disabled
++signing without changing persistent Git settings.
 diff --git a/app.tsx b/app.tsx
 index 65cea1cc21de4d0e6ef8162412c31735df1ade11..c5645e0aa927511728636c68ccbc8b9d83fc30a9 100644
 --- a/app.tsx
@@ -2364,19 +2493,19 @@ index 65cea1cc21de4d0e6ef8162412c31735df1ade11..c5645e0aa927511728636c68ccbc8b9d
  });
 diff --git a/package-lock.json b/package-lock.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..6e7c88f99969a569e6a441e9a9855bd7cdc8267b
+index 0000000000000000000000000000000000000000..e434908ddb967a9bd8987b10c1f9ebfb73e073e9
 --- /dev/null
 +++ b/package-lock.json
 @@ -0,0 +1,4414 @@
 +{
 +  "name": "bb-plugin-claude-code-telemetry",
-+  "version": "0.1.0-telemetry.21+upstream.e2445b0",
++  "version": "0.1.0-telemetry.22+upstream.01e9f92",
 +  "lockfileVersion": 3,
 +  "requires": true,
 +  "packages": {
 +    "": {
 +      "name": "bb-plugin-claude-code-telemetry",
-+      "version": "0.1.0-telemetry.21+upstream.e2445b0",
++      "version": "0.1.0-telemetry.22+upstream.01e9f92",
 +      "license": "MIT",
 +      "dependencies": {
 +        "@anthropic-ai/claude-agent-sdk": "^0.3.337",
@@ -6783,7 +6912,7 @@ index 0000000000000000000000000000000000000000..6e7c88f99969a569e6a441e9a9855bd7
 +  }
 +}
 diff --git a/package.json b/package.json
-index 5d296c135671d5ae37cab30cab93296f086bd0ed..7fc68a8be137c76c0d68dc5200f6245c0d5cef55 100644
+index 5d296c135671d5ae37cab30cab93296f086bd0ed..fd1aea04480650279545668af77c2f04dd456777 100644
 --- a/package.json
 +++ b/package.json
 @@ -1,16 +1,17 @@
@@ -6791,7 +6920,7 @@ index 5d296c135671d5ae37cab30cab93296f086bd0ed..7fc68a8be137c76c0d68dc5200f6245c
 -  "name": "bb-plugin-provider-claude-code",
 -  "version": "0.1.0",
 +  "name": "bb-plugin-claude-code-telemetry",
-+  "version": "0.1.0-telemetry.21+upstream.e2445b0",
++  "version": "0.1.0-telemetry.22+upstream.01e9f92",
    "private": true,
    "type": "module",
 -  "description": "Run bb threads with Claude Code.",
@@ -7276,7 +7405,7 @@ index 0000000000000000000000000000000000000000..9782f02ef9c13bb20d14c11446607909
 +    unittest.main()
 diff --git a/scripts/update-upstream-patches.py b/scripts/update-upstream-patches.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..53485919bc262ab5fe35556d0299cedc25b41877
+index 0000000000000000000000000000000000000000..fa4d7f047fa9a11244b749c5861a13d4c46153fd
 --- /dev/null
 +++ b/scripts/update-upstream-patches.py
 @@ -0,0 +1,203 @@
@@ -7292,8 +7421,8 @@ index 0000000000000000000000000000000000000000..53485919bc262ab5fe35556d0299cedc
 +import urllib.request
 +
 +
-+UPSTREAM_COMMIT = "e2445b06cf7e37a233c074d3c9abfc65d5497684"
-+UPSTREAM_SOURCE_SHA256 = "35d093a4a99383777513af766b14ddc92c80524f9da8a0680bf9fb8383974ec0"
++UPSTREAM_COMMIT = "01e9f924e9b7fa8edca5895c4226a3774193caad"
++UPSTREAM_SOURCE_SHA256 = "57cc3fd550ceb7a481764f0f6189cd1d9d651179a49e9cb0ccb0e0c17935b800"
 +ROOT = Path(__file__).resolve().parents[1]
 +GIT = ["git", "-c", "core.autocrlf=false", "-c", "core.filemode=false"]
 +
@@ -7997,7 +8126,7 @@ index 16a30b869f43e95ccc91fe0cdf27fb77e39a14a3..7d8568b5424c79ef1c3fbfb493fa42de
    "turn/completed",
  ];
 diff --git a/src/bridge/__tests__/bridge.test.ts b/src/bridge/__tests__/bridge.test.ts
-index 0986564deeff87f31f8437f9a7ed82f714dba703..fa6949d93062938741da80b63a2d2b00e7dfbeb2 100644
+index f832606e6c3edf0893567d0cb05c52746d493a44..f25d6c082e07cc44b4ca4b350d662e378ccae963 100644
 --- a/src/bridge/__tests__/bridge.test.ts
 +++ b/src/bridge/__tests__/bridge.test.ts
 @@ -1,3 +1,4 @@
@@ -8282,77 +8411,11 @@ index 0986564deeff87f31f8437f9a7ed82f714dba703..fa6949d93062938741da80b63a2d2b00
      const rootsDir = mkdtempSync(join(tmpdir(), "bb-claude-roots-"));
      const worktreeGitDir = join(rootsDir, "worktrees", "bb13");
      const objectsDir = join(rootsDir, "objects");
-@@ -4591,6 +4714,65 @@ describe("bridge", () => {
+@@ -4591,68 +4714,6 @@ describe("bridge", () => {
      }
    });
  
-+  it("rebuilds the session before the next turn when a writable folder is removed", async () => {
-+    const bridge = createBridgeJsonRpcTestHarness(handleLine);
-+    const queries: ControlledClaudeQuery[] = [];
-+    queryMock.mockImplementation(() => {
-+      const query = createControlledClaudeQuery();
-+      queries.push(query);
-+      return query;
-+    });
-+    const rootsDir = mkdtempSync(join(tmpdir(), "bb-claude-roots-"));
-+    const extraFolder = join(rootsDir, "api");
-+    const threadStorage = join(rootsDir, "storage");
-+    mkdirSync(extraFolder);
-+    mkdirSync(threadStorage);
-+    const threadId = "thread-folder-removed";
-+
-+    try {
-+      bridge.sendRequest(1, "thread/start", {
-+        threadId,
-+        cwd: "/tmp/worktree",
-+        instructionMode: "append",
-+        options: canonicalOptions({
-+          providerOptions: {
-+            additionalWorkspaceWriteRoots: [extraFolder, threadStorage],
-+          },
-+        }),
-+      });
-+      await bridge.waitForResponse(1);
-+      expect(queries).toHaveLength(1);
-+
-+      bridge.sendRequest(10, "turn/start", {
-+        ...canonicalTurnParams({
-+          threadId,
-+          input: [{ type: "text", text: "Continue without the api folder" }],
-+        }),
-+        options: canonicalOptions({
-+          providerOptions: { additionalWorkspaceWriteRoots: [threadStorage] },
-+        }),
-+      });
-+      await bridge.flushWork();
-+
-+      expect(queries).toHaveLength(2);
-+      expect(getLatestQueryOptions()).toMatchObject({
-+        resume: expect.any(String),
-+        additionalDirectories: [threadStorage],
-+        sandbox: expect.objectContaining({
-+          filesystem: { allowWrite: [threadStorage] },
-+        }),
-+      });
-+      await readNextPrompt(getLatestQueryCall());
-+      await bridge.waitForResponse(10);
-+
-+      await stopBridgeThread({ bridge, queries: queries.slice(-1), threadId });
-+    } finally {
-+      queries.forEach((query) => query.finish());
-+      bridge.restore();
-+      rmSync(rootsDir, { recursive: true, force: true });
-+    }
-+  });
-+
-   it("passes thread/resume additional workspace-write roots to Claude SDK options", async () => {
-     const bridge = createBridgeJsonRpcTestHarness(handleLine);
-     const queries: ControlledClaudeQuery[] = [];
-@@ -4653,65 +4835,6 @@ describe("bridge", () => {
-     }
-   });
- 
--  it("rebuilds the session before the next turn when a writable folder is removed", async () => {
+-  it("passes thread/resume additional workspace-write roots to Claude SDK options", async () => {
 -    const bridge = createBridgeJsonRpcTestHarness(handleLine);
 -    const queries: ControlledClaudeQuery[] = [];
 -    queryMock.mockImplementation(() => {
@@ -8361,60 +8424,132 @@ index 0986564deeff87f31f8437f9a7ed82f714dba703..fa6949d93062938741da80b63a2d2b00
 -      return query;
 -    });
 -    const rootsDir = mkdtempSync(join(tmpdir(), "bb-claude-roots-"));
--    const extraFolder = join(rootsDir, "api");
--    const threadStorage = join(rootsDir, "storage");
--    mkdirSync(extraFolder);
--    mkdirSync(threadStorage);
--    const threadId = "thread-folder-removed";
+-    const worktreeGitDir = join(rootsDir, "worktrees", "bb13");
+-    const objectsDir = join(rootsDir, "objects");
+-    mkdirSync(worktreeGitDir, { recursive: true });
+-    mkdirSync(objectsDir);
 -
 -    try {
--      bridge.sendRequest(1, "thread/start", {
--        threadId,
+-      bridge.sendRequest(1, "thread/resume", {
+-        threadId: "thread-resume-roots",
 -        cwd: "/tmp/worktree",
 -        instructionMode: "append",
--        options: canonicalOptions({
+-        providerThreadId: "provider-thread-roots",
+-        options: {
+-          permissionMode: "auto",
+-          permissionScope: "workspace",
+-          approvalReviewer: "automatic",
+-          permissionEscalation: "deny",
 -          providerOptions: {
--            additionalWorkspaceWriteRoots: [extraFolder, threadStorage],
+-            workflowsEnabled: false,
+-            additionalWorkspaceWriteRoots: [worktreeGitDir, objectsDir],
 -          },
--        }),
+-        },
 -      });
 -      await bridge.waitForResponse(1);
--      expect(queries).toHaveLength(1);
 -
--      bridge.sendRequest(10, "turn/start", {
--        ...canonicalTurnParams({
--          threadId,
--          input: [{ type: "text", text: "Continue without the api folder" }],
+-      expect(queryMock).toHaveBeenCalledWith(
+-        expect.objectContaining({
+-          options: expect.objectContaining({
+-            permissionMode: "auto",
+-            additionalDirectories: [worktreeGitDir, objectsDir],
+-            sandbox: expect.objectContaining({
+-              filesystem: {
+-                allowWrite: [worktreeGitDir, objectsDir],
+-              },
+-            }),
+-          }),
 -        }),
--        options: canonicalOptions({
--          providerOptions: { additionalWorkspaceWriteRoots: [threadStorage] },
--        }),
+-      );
+-
+-      bridge.sendRequest(2, "thread/stop", {
+-        threadId: "thread-resume-roots",
+-        providerThreadId: "thread-resume-roots",
+-        intent: "interrupt",
+-        activeTurnId: null,
 -      });
 -      await bridge.flushWork();
--
--      expect(queries).toHaveLength(2);
--      expect(getLatestQueryOptions()).toMatchObject({
--        resume: expect.any(String),
--        additionalDirectories: [threadStorage],
--        sandbox: expect.objectContaining({
--          filesystem: { allowWrite: [threadStorage] },
--        }),
--      });
--      await readNextPrompt(getLatestQueryCall());
--      await bridge.waitForResponse(10);
--
--      await stopBridgeThread({ bridge, queries: queries.slice(-1), threadId });
+-      queries[0]?.finish();
+-      await bridge.waitForResponse(2);
 -    } finally {
--      queries.forEach((query) => query.finish());
 -      bridge.restore();
 -      rmSync(rootsDir, { recursive: true, force: true });
 -    }
 -  });
 -
+   it("rebuilds the session before the next turn when a writable folder is removed", async () => {
+     const bridge = createBridgeJsonRpcTestHarness(handleLine);
+     const queries: ControlledClaudeQuery[] = [];
+@@ -4732,6 +4793,68 @@ describe("bridge", () => {
+     }
+   });
+ 
++  it("passes thread/resume additional workspace-write roots to Claude SDK options", async () => {
++    const bridge = createBridgeJsonRpcTestHarness(handleLine);
++    const queries: ControlledClaudeQuery[] = [];
++    queryMock.mockImplementation(() => {
++      const query = createControlledClaudeQuery();
++      queries.push(query);
++      return query;
++    });
++    const rootsDir = mkdtempSync(join(tmpdir(), "bb-claude-roots-"));
++    const worktreeGitDir = join(rootsDir, "worktrees", "bb13");
++    const objectsDir = join(rootsDir, "objects");
++    mkdirSync(worktreeGitDir, { recursive: true });
++    mkdirSync(objectsDir);
++
++    try {
++      bridge.sendRequest(1, "thread/resume", {
++        threadId: "thread-resume-roots",
++        cwd: "/tmp/worktree",
++        instructionMode: "append",
++        providerThreadId: "provider-thread-roots",
++        options: {
++          permissionMode: "auto",
++          permissionScope: "workspace",
++          approvalReviewer: "automatic",
++          permissionEscalation: "deny",
++          providerOptions: {
++            workflowsEnabled: false,
++            additionalWorkspaceWriteRoots: [worktreeGitDir, objectsDir],
++          },
++        },
++      });
++      await bridge.waitForResponse(1);
++
++      expect(queryMock).toHaveBeenCalledWith(
++        expect.objectContaining({
++          options: expect.objectContaining({
++            permissionMode: "auto",
++            additionalDirectories: [worktreeGitDir, objectsDir],
++            sandbox: expect.objectContaining({
++              filesystem: {
++                allowWrite: [worktreeGitDir, objectsDir],
++              },
++            }),
++          }),
++        }),
++      );
++
++      bridge.sendRequest(2, "thread/stop", {
++        threadId: "thread-resume-roots",
++        providerThreadId: "thread-resume-roots",
++        intent: "interrupt",
++        activeTurnId: null,
++      });
++      await bridge.flushWork();
++      queries[0]?.finish();
++      await bridge.waitForResponse(2);
++    } finally {
++      bridge.restore();
++      rmSync(rootsDir, { recursive: true, force: true });
++    }
++  });
++
    it("returns an existing live same-provider thread/resume session", async () => {
      const bridge = createBridgeJsonRpcTestHarness(handleLine);
      const queries: ControlledClaudeQuery[] = [];
-@@ -6276,7 +6399,7 @@ describe("bridge", () => {
+@@ -6310,7 +6433,7 @@ describe("bridge", () => {
        await bridge.flushWork();
  
        expect(
@@ -8423,7 +8558,7 @@ index 0986564deeff87f31f8437f9a7ed82f714dba703..fa6949d93062938741da80b63a2d2b00
            (event) => {
              const item =
                event.type === "item/started" ||
-@@ -6322,6 +6445,23 @@ describe("bridge", () => {
+@@ -6356,6 +6479,23 @@ describe("bridge", () => {
      }
    });
  
@@ -8447,7 +8582,28 @@ index 0986564deeff87f31f8437f9a7ed82f714dba703..fa6949d93062938741da80b63a2d2b00
    it("stops one background command through the Claude SDK", async () => {
      const bridge = createBridgeJsonRpcTestHarness(handleLine);
      const queries: ControlledClaudeQuery[] = [];
-@@ -6810,7 +6950,7 @@ describe("bridge", () => {
+@@ -6841,7 +6981,10 @@ describe("bridge", () => {
+         },
+       });
+       expect(
+-        assembleCapturedThreadEvents(bridge.messages, "claude-code").filter(
++        assembleCapturedThreadEvents(
++          bridge.messages,
++          "claude-code-telemetry",
++        ).filter(
+           (event) =>
+             event.type === "thread/identity" ||
+             event.type === "turn/input/accepted",
+@@ -6876,7 +7019,7 @@ describe("bridge", () => {
+       await bridge.flushWork();
+       const events = assembleCapturedThreadEvents(
+         bridge.messages,
+-        "claude-code",
++        "claude-code-telemetry",
+       );
+       expect(
+         events.filter((event) => event.type === "turn/input/accepted"),
+@@ -6930,7 +7073,7 @@ describe("bridge", () => {
  
          expect(bridge.hasResponse(2)).toBe(false);
          expect(
@@ -8456,7 +8612,7 @@ index 0986564deeff87f31f8437f9a7ed82f714dba703..fa6949d93062938741da80b63a2d2b00
              (event) => event.type === "turn/started",
            ),
          ).toBe(false);
-@@ -6823,7 +6963,7 @@ describe("bridge", () => {
+@@ -6943,7 +7086,7 @@ describe("bridge", () => {
  
          const events = assembleCapturedThreadEvents(
            bridge.messages,
@@ -8465,7 +8621,7 @@ index 0986564deeff87f31f8437f9a7ed82f714dba703..fa6949d93062938741da80b63a2d2b00
          );
          const started = events.find((event) => event.type === "turn/started");
          expect(started).toBeDefined();
-@@ -6858,7 +6998,7 @@ describe("bridge", () => {
+@@ -6978,7 +7121,7 @@ describe("bridge", () => {
            await bridge.waitForResponse(3);
            const steered = assembleCapturedThreadEvents(
              bridge.messages,
@@ -8474,7 +8630,7 @@ index 0986564deeff87f31f8437f9a7ed82f714dba703..fa6949d93062938741da80b63a2d2b00
            );
            expect(
              steered.filter((event) => event.type === "turn/started"),
-@@ -6876,7 +7016,7 @@ describe("bridge", () => {
+@@ -6996,7 +7139,7 @@ describe("bridge", () => {
          await stopBridgeThread({ bridge, queries, threadId });
          const stopped = assembleCapturedThreadEvents(
            bridge.messages,
@@ -8483,7 +8639,7 @@ index 0986564deeff87f31f8437f9a7ed82f714dba703..fa6949d93062938741da80b63a2d2b00
          );
          expect(stopped).toContainEqual(
            expect.objectContaining({
-@@ -6978,7 +7118,7 @@ describe("bridge", () => {
+@@ -7098,7 +7241,7 @@ describe("bridge", () => {
      function turnEvents(bridge: BridgeJsonRpcTestHarness) {
        const events = assembleCapturedThreadEvents(
          bridge.messages,
@@ -8492,7 +8648,7 @@ index 0986564deeff87f31f8437f9a7ed82f714dba703..fa6949d93062938741da80b63a2d2b00
        );
        return {
          completed: events.filter((event) => event.type === "turn/completed"),
-@@ -7655,7 +7795,7 @@ describe("canonical model context-window hint", () => {
+@@ -7776,7 +7919,7 @@ describe("canonical model context-window hint", () => {
  
        const contextWindowEvents = assembleCapturedThreadEvents(
          bridge.messages,
@@ -8501,7 +8657,7 @@ index 0986564deeff87f31f8437f9a7ed82f714dba703..fa6949d93062938741da80b63a2d2b00
        ).filter(
          (
            event,
-@@ -7671,7 +7811,7 @@ describe("canonical model context-window hint", () => {
+@@ -7792,7 +7935,7 @@ describe("canonical model context-window hint", () => {
  
        const tokenUsageEvents = assembleCapturedThreadEvents(
          bridge.messages,
@@ -8602,7 +8758,7 @@ index ea9d97ca9561bb3e2c875ed2135d62dc624fdbb8..c9aceb3e30f71749b1050a09256dbd16
        cwd: workspaceDir,
        promptInput: [{ type: "text", text: "say hello", mentions: [] }],
 diff --git a/src/bridge/bridge.ts b/src/bridge/bridge.ts
-index ddbd60082fb034a1c919528b0b2f02052df53cd2..7d18f9a7f155d475600f73c7eb3afacfafdf3e5c 100644
+index 84b91d9fd9b4bf77bc3ea352f93ca9c66dd04f6f..9eb7da8ef5deb85b90f013fbedaf454fa8ce8524 100644
 --- a/src/bridge/bridge.ts
 +++ b/src/bridge/bridge.ts
 @@ -13,11 +13,9 @@ import {
@@ -8654,7 +8810,7 @@ index ddbd60082fb034a1c919528b0b2f02052df53cd2..7d18f9a7f155d475600f73c7eb3afacf
    type PermissionResult,
    type SDKMessage,
  } from "@anthropic-ai/claude-agent-sdk";
-@@ -479,6 +480,26 @@ function resolvePendingSessionWork(
+@@ -481,6 +482,26 @@ function resolvePendingSessionWork(
    resolvePendingInteractiveRequests(threadSession, message);
  }
  
@@ -8681,7 +8837,7 @@ index ddbd60082fb034a1c919528b0b2f02052df53cd2..7d18f9a7f155d475600f73c7eb3afacf
  function applyChromeSetting(
    attachment: ThreadAttachment,
    enabled: boolean | undefined,
-@@ -1140,6 +1161,7 @@ function toSessionConstructionConfig(
+@@ -1143,6 +1164,7 @@ function toSessionConstructionConfig(
        permissionScope: params.permissionScope,
        plugins: params.plugins,
        sandboxEnabled: params.sandboxEnabled,
@@ -8689,7 +8845,7 @@ index ddbd60082fb034a1c919528b0b2f02052df53cd2..7d18f9a7f155d475600f73c7eb3afacf
      },
    };
  }
-@@ -2290,7 +2312,7 @@ function createForwardUserQuestionRequest(
+@@ -2299,7 +2321,7 @@ function createForwardUserQuestionRequest(
      });
  }
  
@@ -8698,7 +8854,7 @@ index ddbd60082fb034a1c919528b0b2f02052df53cd2..7d18f9a7f155d475600f73c7eb3afacf
  
  const requestAnswerResolutionSchema = z.object({
    kind: z.literal("request_answer"),
-@@ -2971,7 +2993,7 @@ async function handleThreadFork(
+@@ -3004,7 +3026,7 @@ async function handleThreadFork(
  }
  
  async function toClaudeSessionParams(
@@ -8707,7 +8863,7 @@ index ddbd60082fb034a1c919528b0b2f02052df53cd2..7d18f9a7f155d475600f73c7eb3afacf
  ): Promise<Record<string, unknown>> {
    const roots =
      configuredSkillRoots === null
-@@ -3015,6 +3037,7 @@ async function runTurnInput(
+@@ -3048,6 +3070,7 @@ async function runTurnInput(
        applyTurnEnvironment(attachment, params.config);
      }
      applyChromeSetting(attachment, params.chromeEnabled);
@@ -9063,11 +9219,11 @@ index 21860c636e5e899b0ba44b283ecc1181986a7c4e..716fcee22bef6fbf107dd24b61a7f1f6
      "reports usage as signed out when Claude Code has no usable login (rate limits available: %s)",
      async (rateLimitsAvailable) => {
 diff --git a/src/bridge/provider-maintenance.installation.test.ts b/src/bridge/provider-maintenance.installation.test.ts
-index 64ee75b4cdd14470d0ea4e040436b3d9785a2295..fa1fe97ff4edc07e18b2fd3a0f6ad2926e77839a 100644
+index 5b0b7c9ac20452f119a1c2ed0600ea0be7932ce0..c9537281b03ada5c2dd93592f94174405e42c244 100644
 --- a/src/bridge/provider-maintenance.installation.test.ts
 +++ b/src/bridge/provider-maintenance.installation.test.ts
-@@ -6,17 +6,17 @@ const state = vi.hoisted(() => ({
-   compatibilityOnly: false,
+@@ -11,17 +11,17 @@ const state = vi.hoisted(() => ({
+   commands: [] as string[][],
  }));
  
 -vi.mock("@get-bb/plugin-sdk/provider-bridge", async (importOriginal) => ({
@@ -9076,19 +9232,19 @@ index 64ee75b4cdd14470d0ea4e040436b3d9785a2295..fa1fe97ff4edc07e18b2fd3a0f6ad292
 -    typeof import("@get-bb/plugin-sdk/provider-bridge")
 +    typeof import("./maintenance-compat.js")
    >()),
--  experimental_resolveExecutablePath: async () => "/test/claude",
+-  experimental_resolveExecutablePath: async () => state.executablePath,
 -  experimental_probeNpmGlobalPackage: async () => {
-+  resolveExecutablePath: async () => "/test/claude",
++  resolveExecutablePath: async () => state.executablePath,
 +  probeNpmGlobalPackage: async () => {
      if (state.compatibilityOnly)
        throw new Error("Update discovery ran during compatibility validation");
-     return { npmBin: null, npmGlobalPackageVersion: null };
+     return { npmBin: state.npmBin, npmGlobalPackageVersion: null };
    },
 -  experimental_commandOutput: async (_command: string, args: string[]) => {
 +  commandOutput: async (_command: string, args: string[]) => {
+     state.commands.push(args);
      if (state.compatibilityOnly && args[0] !== "--version")
        throw new Error("Update discovery ran during compatibility validation");
-     if (args[0] === "view") return state.tags;
 diff --git a/src/bridge/provider-maintenance.test.ts b/src/bridge/provider-maintenance.test.ts
 index 473cdb6f487319a5b2c89efb7251adb45eb834a2..403528c4bb4ac99eaa9523a6a0583d0f08168437 100644
 --- a/src/bridge/provider-maintenance.test.ts
@@ -9118,7 +9274,7 @@ index 473cdb6f487319a5b2c89efb7251adb45eb834a2..403528c4bb4ac99eaa9523a6a0583d0f
      const account = {
        email: "claude@example.com",
 diff --git a/src/bridge/provider-maintenance.ts b/src/bridge/provider-maintenance.ts
-index bf05b3d41127eeb12f442bbed947329c274e3f34..9c44abebcc58927534e88a971627c9bc52180876 100644
+index 8408494d92f370b79373b8e87b2643ea30c00d54..e458a9fdb714e29c076ae75fa8d517adb6a66a63 100644
 --- a/src/bridge/provider-maintenance.ts
 +++ b/src/bridge/provider-maintenance.ts
 @@ -1,3 +1,9 @@
@@ -9148,7 +9304,7 @@ index bf05b3d41127eeb12f442bbed947329c274e3f34..9c44abebcc58927534e88a971627c9bc
    experimental_versionFrom as versionFrom,
  } from "@get-bb/plugin-sdk/provider-bridge";
  import { z } from "zod";
-@@ -350,7 +352,7 @@ export async function getClaudeProviderHealth(
+@@ -395,7 +397,7 @@ export async function getClaudeProviderHealth(
      return isSignedIn(account)
        ? healthResult("ready", {
            ...accountFields(

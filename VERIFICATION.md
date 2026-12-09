@@ -975,3 +975,53 @@ No live Claude requests, live HTTP MCP gateway session, Windows native checks,
 plugin reload, host update, automation creation, worker agents, or push occurred.
 The live test stayed opt-in and disabled. The local integration commit uses
 per-command disabled signing without changing persistent Git settings.
+
+## Update discovery and initialization sync, 2026-12-09
+
+Before editing, the checkout was clean at dispatched HEAD
+`5ddaea89d964ee198d30706f4188d5e8a0db13e1`, and the imported baseline matched
+`e2445b06cf7e37a233c074d3c9abfc65d5497684`. GitHub provider history pinned to
+`01e9f924e9b7fa8edca5895c4226a3774193caad` confirms exactly the two dispatched
+commits, oldest first; compare confirms the baseline is the merge base.
+Every provider file from baseline, intermediate and target archives was compared;
+the changed-file sets match both complete GitHub commit file lists. Both ordered
+patches applied cleanly with local maintenance imports and provider ID adapted.
+All upstream provider regressions and existing fork coverage are retained.
+The target package remains `0.1.0`; revision increases once from 21 to
+`0.1.0-telemetry.22+upstream.01e9f92`. Both root lockfile versions and baseline
+links are updated. The generator checksum covers all 104 target provider files
+from the exact archive (see UPSTREAM.md).
+
+Final automated checks:
+
+- `npm run typecheck`: passed.
+- `npm test`: 596 passed, 1 opt-in live SDK test skipped (43 files passed,
+  1 skipped) on Vitest 5.1.2. Includes update discovery without `claude doctor`,
+  native release channel/error handling, npm formats, settings precedence,
+  refused initialization with retry, and fresh-session rebuild handling.
+  Existing telemetry, cache-write lifetimes, TTL/tooltips, elicitation,
+  conformance/calibration, public-import and temporary sandbox coverage passed.
+- `npm run lint:type-aware`: passed, including typecheck.
+- `npm run build`: passed for server, host and frontend on BB 0.51.0. The
+  informational warning reports pinned SDK 0.6.214 versus build-host SDK
+  0.6.216; no `bb plugin types` repinning occurred. All three artifact metadata
+  files retain `claude-code-telemetry` and the new package version.
+- Both comparison patches regenerated against the exact target archive;
+  generator `--check` verifies freshness, application and resulting contents.
+- Working-tree and staged `git diff --check`: passed.
+
+No new host, SDK, wire, dependency or CLI requirement is introduced. Existing
+Agent SDK 0.3.337 supports the initialization handshake. Plugin SDK pin and
+package host floor remain 0.6.214; only the two root lockfile version entries
+changed. The upstream monorepo's permission-change mock and recording replay
+child changes are test tooling, not runtime dependencies. The local scripted
+conformance/calibration queries already have initialization mocks and do not
+use that recording replay child. External older recording replay harnesses
+need #9114's initialization ordering; no new compatibility is claimed for them.
+Existing host/UI and Account Pooler limitations in UPSTREAM.md remain in effect.
+
+No live Claude requests, live update discovery, startup latency measurements,
+live browser checks, Windows native checks, plugin reload, host update,
+automation creation, worker agents, or push occurred. The live test remained
+opt-in and disabled. The local integration commit uses per-command disabled
+signing without changing persistent Git settings.

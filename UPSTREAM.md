@@ -14,20 +14,20 @@ instructions to reproduce and verify them.
 
 The package version follows
 `<upstream-provider-version>-telemetry.<revision>+upstream.<short-sha>`.
-The current version is `0.1.0-telemetry.21+upstream.e2445b0`:
+The current version is `0.1.0-telemetry.22+upstream.01e9f92`:
 
 - `0.1.0` is the upstream BB provider package version, not the Claude Code CLI
   or Agent SDK version.
-- `telemetry.21` is this fork's release revision. Increment it for every release,
+- `telemetry.22` is this fork's release revision. Increment it for every release,
   including local fixes and upstream imports, even if upstream stays at `0.1.0`.
-- `upstream.e2445b0` identifies the latest fully imported upstream baseline.
+- `upstream.01e9f92` identifies the latest fully imported upstream baseline.
   Use the first seven characters of its commit SHA; keep the full SHA and
   import date below and in the comparison-patch generator.
 
 This is valid SemVer. Build metadata after `+` does not affect version ordering;
 `telemetry.<revision>` determines the order of fork releases for the same base.
 A local fix after this release would be
-`0.1.0-telemetry.22+upstream.e2445b0`. A later upstream import would increment the
+`0.1.0-telemetry.23+upstream.01e9f92`. A later upstream import would increment the
 revision again and replace the SHA with the newly imported baseline.
 
 ## Imported upstream fixes
@@ -796,6 +796,66 @@ standalone package cannot supply the host routing or gateway. #9047's SDK
 are outside this provider and do not require repinning its SDK. Session lookup
 uses the exact local upstream helper and introduces no new host requirement.
 Existing host/UI and Account Pooler limitations remain in effect.
+
+Provider identity, request telemetry, cache-write lifetime breakdown, per-thread
+TTL and tooltips, standalone packaging, and fork regressions are preserved.
+No live Claude requests, plugin reload, host update, automation creation,
+worker agents, or push were performed.
+
+## Update discovery and initialization sync, 2026-12-09
+
+Imported both provider commits after `e2445b0`, oldest first, through
+[`01e9f92`](https://github.com/get-bb/bb/commit/01e9f924e9b7fa8edca5895c4226a3774193caad):
+
+- [`d81d7fb`](https://github.com/get-bb/bb/commit/d81d7fb9d62c8cd609034ab99ffe35d3394372be)
+  (2026-12-08), "Read Claude's update channel from settings instead of running claude doctor (#9081)":
+  read `autoUpdatesChannel` from user settings, managed settings and sorted
+  managed drop-ins, with later valid values taking precedence and `latest`
+  as default. Default-path native installs use Claude's release server; other
+  installs use npm channel tags. Unknown versions report no update, and the
+  update action is limited to npm-global and recognized native installs.
+  Includes all installation and channel regressions, retaining local
+  maintenance-helper imports.
+- [`01e9f92`](https://github.com/get-bb/bb/commit/01e9f924e9b7fa8edca5895c4226a3774193caad)
+  (2026-12-08), "Wait for Claude initialization before accepting a thread start or its input (#9114)":
+  await SDK initialization before confirming a fresh session or pushing input.
+  Failed launches close without publishing a new identity or accepting input,
+  and errors retain stderr context. Track whether input has been accepted so
+  rebuilds and same-attachment resumes use `sessionId` until a resumable
+  conversation exists. Includes the refused-launch regression and all upstream
+  adjustments to bridge tests, with the standalone provider ID.
+
+The initial checkout was clean at dispatched HEAD
+`5ddaea89d964ee198d30706f4188d5e8a0db13e1`, and its imported baseline matched
+`e2445b06cf7e37a233c074d3c9abfc65d5497684`. GitHub history pinned to the target
+confirms exactly these two provider commits; compare confirms the baseline is
+the merge base. Every provider file from all three exact archives was compared.
+The ordered changed-file sets match the complete GitHub commit file lists;
+patches were applied in order without replacing fork files wholesale.
+The target package remains `0.1.0`; revision increases once from 21 to
+`0.1.0-telemetry.22+upstream.01e9f92`. The full imported baseline is
+`01e9f924e9b7fa8edca5895c4226a3774193caad`; its 104 provider files have generator
+`digest()` SHA-256
+`57cc3fd550ceb7a481764f0f6189cd1d9d651179a49e9cb0ccb0e0c17935b800`.
+
+### SDK and host compatibility
+
+Neither commit introduces a new BB host API, Plugin SDK API, wire protocol,
+runtime dependency or Claude CLI minimum. Agent SDK 0.3.337 already provides
+`Query.initializationResult()`. Plugin SDK pin and package floor remain
+0.6.214; dependencies and lockfile resolutions are unchanged. Thread start now
+includes the process initialization handshake; live startup timing was not
+measured here. Existing host/UI and external Account Pooler requirements remain.
+
+The target's two changes outside the provider are test infrastructure only:
+a controlled query gains `initializationResult`, and the recording replay child
+answers initialization before user input. This fork's scripted conformance and
+calibration queries already expose initialization mocks, and its tests do not
+use that SDK recording replay child or the monorepo permission-change fixture.
+No SDK repinning or helper backport is needed for this import. Older external
+recording replay harnesses must adopt #9114's initialization ordering before
+replaying this provider; this is a test-tooling limitation, not a host runtime
+requirement.
 
 Provider identity, request telemetry, cache-write lifetime breakdown, per-thread
 TTL and tooltips, standalone packaging, and fork regressions are preserved.

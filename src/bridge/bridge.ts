@@ -302,6 +302,7 @@ interface ThreadSession {
 }
 
 interface ThreadAttachment {
+  canResumeProviderSession: boolean;
   envSignature: string;
   sessionConstructionConfig: SessionConstructionConfig;
   sessionOptions: SdkSessionOptions;
@@ -320,6 +321,7 @@ interface ThreadAttachment {
 }
 
 interface CreateThreadAttachmentArgs {
+  canResumeProviderSession: boolean;
   permissionEscalation: PermissionEscalation | null;
   permissionMode: ClaudePermissionMode;
   liveSettings: ClaudeLiveSessionSettings;
@@ -1117,6 +1119,7 @@ function emitCanonicalTurnInputAccepted(
   threadId: string,
   promptId: string,
 ): void {
+  threadSession.attachment.canResumeProviderSession = true;
   threadSession.contextUsageCollector.invalidate();
   threadSession.translator.trackPushedPrompt(threadId, promptId);
   sendThreadDeltas(
@@ -1219,6 +1222,7 @@ function createThreadAttachment(
   args: CreateThreadAttachmentArgs,
 ): ThreadAttachment {
   const attachment: ThreadAttachment = {
+    canResumeProviderSession: args.canResumeProviderSession,
     envSignature: environmentSignature(
       readConfigEnvOverrides(args.sessionConstructionConfig.config),
     ),
@@ -1572,7 +1576,12 @@ function replaceThreadSession(args: ReplaceThreadSessionArgs): ThreadSession {
 
   const replacementSession = createThreadSession(args.attachment);
   args.attachment.residentSession = replacementSession;
-  startResidentThreadSession(args.attachment, args.providerThreadId);
+  startResidentThreadSession(
+    args.attachment,
+    args.attachment.canResumeProviderSession
+      ? args.providerThreadId
+      : undefined,
+  );
   sendThreadIdentity(args.threadId, args.providerThreadId);
   sendSessionReset(args.threadId, "kept");
   return replacementSession;
@@ -2788,20 +2797,21 @@ async function handleRequest(request: ClaudeCodeJsonRpcRequest): Promise<void> {
   }
 }
 
-function attachThreadSession(
+async function attachThreadSession(
   id: string | number,
   params: SessionConstructionParams,
   providerThreadId: string,
   origin: "start" | "resume" | "fork",
   forkBoundary: string | null,
-): void {
+  resumeProviderSession = origin !== "start",
+): Promise<void> {
   const threadIdRef = { current: params.threadId };
   const env = {
     ...buildSessionEnv(readConfigEnvOverrides(params.config)),
     ...forkBoundaryEnv(forkBoundary),
   };
   const sessionOptions = buildTrackedSessionOptions(params, env, threadIdRef);
-  if (origin === "start") {
+  if (!resumeProviderSession) {
     sessionOptions.sessionId = providerThreadId;
   }
   sessionOptions.canUseTool = createCanUseTool(threadIdRef);
@@ -2826,6 +2836,7 @@ function attachThreadSession(
   }
 
   const attachment = createThreadAttachment({
+    canResumeProviderSession: resumeProviderSession,
     liveSettings: toInitialLiveSessionSettings(params),
     permissionEscalation: params.permissionEscalation,
     permissionMode: params.permissionMode,
@@ -2837,10 +2848,22 @@ function attachThreadSession(
     threadIdRef,
   });
   threadAttachments.set(params.threadId, attachment);
-  startResidentThreadSession(
-    attachment,
-    origin === "start" ? undefined : providerThreadId,
-  );
+  try {
+    const threadSession = startResidentThreadSession(
+      attachment,
+      resumeProviderSession ? providerThreadId : undefined,
+    );
+    if (!resumeProviderSession) {
+      await threadSession.session.waitForInitialization();
+    }
+  } catch (error) {
+    await closeThreadSession({
+      graceful: false,
+      message: "Claude session failed to initialize",
+      threadId: params.threadId,
+    });
+    throw error;
+  }
 
   sendThreadIdentity(params.threadId, providerThreadId);
   sendSessionReset(params.threadId, origin === "resume" ? "kept" : "replaced");
@@ -2860,7 +2883,7 @@ async function handleThreadStart(
     });
   }
 
-  attachThreadSession(id, params, randomUUID(), "start", null);
+  await attachThreadSession(id, params, randomUUID(), "start", null);
 }
 
 async function handleThreadResume(
@@ -2931,12 +2954,16 @@ async function handleThreadResume(
     });
   }
 
-  attachThreadSession(
+  const resumeProviderSession =
+    existing?.providerThreadId !== requestedProviderThreadId ||
+    existing.canResumeProviderSession;
+  await attachThreadSession(
     id,
     params,
     requestedProviderThreadId,
     "resume",
     forkBoundary,
+    resumeProviderSession,
   );
 }
 
@@ -2989,7 +3016,13 @@ async function handleThreadFork(
     return;
   }
 
-  attachThreadSession(id, params, forkedProviderThreadId, "fork", forkBoundary);
+  await attachThreadSession(
+    id,
+    params,
+    forkedProviderThreadId,
+    "fork",
+    forkBoundary,
+  );
 }
 
 async function toClaudeSessionParams(
@@ -3086,6 +3119,7 @@ async function runTurnInput(
   }
 
   try {
+    await threadSession.session.waitForInitialization();
     const promptId = await pushPromptInput(
       threadSession,
       promptText,

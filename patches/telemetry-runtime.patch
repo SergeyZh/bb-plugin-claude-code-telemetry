@@ -57,7 +57,7 @@ index 12a77d3b090bcc905a4d8e7b7667f2b1d025a8e8..7a259d86a84728e8bea245a6d88b8590
        passthrough: ["BB_CLAUDE_CODE_EXECUTABLE", "CLAUDE_CODE_OAUTH_TOKEN"],
      },
 diff --git a/src/bridge/bridge.ts b/src/bridge/bridge.ts
-index ddbd60082fb034a1c919528b0b2f02052df53cd2..7d18f9a7f155d475600f73c7eb3afacfafdf3e5c 100644
+index 84b91d9fd9b4bf77bc3ea352f93ca9c66dd04f6f..9eb7da8ef5deb85b90f013fbedaf454fa8ce8524 100644
 --- a/src/bridge/bridge.ts
 +++ b/src/bridge/bridge.ts
 @@ -13,11 +13,9 @@ import {
@@ -109,7 +109,7 @@ index ddbd60082fb034a1c919528b0b2f02052df53cd2..7d18f9a7f155d475600f73c7eb3afacf
    type PermissionResult,
    type SDKMessage,
  } from "@anthropic-ai/claude-agent-sdk";
-@@ -479,6 +480,26 @@ function resolvePendingSessionWork(
+@@ -481,6 +482,26 @@ function resolvePendingSessionWork(
    resolvePendingInteractiveRequests(threadSession, message);
  }
  
@@ -136,7 +136,7 @@ index ddbd60082fb034a1c919528b0b2f02052df53cd2..7d18f9a7f155d475600f73c7eb3afacf
  function applyChromeSetting(
    attachment: ThreadAttachment,
    enabled: boolean | undefined,
-@@ -1140,6 +1161,7 @@ function toSessionConstructionConfig(
+@@ -1143,6 +1164,7 @@ function toSessionConstructionConfig(
        permissionScope: params.permissionScope,
        plugins: params.plugins,
        sandboxEnabled: params.sandboxEnabled,
@@ -144,7 +144,7 @@ index ddbd60082fb034a1c919528b0b2f02052df53cd2..7d18f9a7f155d475600f73c7eb3afacf
      },
    };
  }
-@@ -2290,7 +2312,7 @@ function createForwardUserQuestionRequest(
+@@ -2299,7 +2321,7 @@ function createForwardUserQuestionRequest(
      });
  }
  
@@ -153,7 +153,7 @@ index ddbd60082fb034a1c919528b0b2f02052df53cd2..7d18f9a7f155d475600f73c7eb3afacf
  
  const requestAnswerResolutionSchema = z.object({
    kind: z.literal("request_answer"),
-@@ -2971,7 +2993,7 @@ async function handleThreadFork(
+@@ -3004,7 +3026,7 @@ async function handleThreadFork(
  }
  
  async function toClaudeSessionParams(
@@ -162,7 +162,7 @@ index ddbd60082fb034a1c919528b0b2f02052df53cd2..7d18f9a7f155d475600f73c7eb3afacf
  ): Promise<Record<string, unknown>> {
    const roots =
      configuredSkillRoots === null
-@@ -3015,6 +3037,7 @@ async function runTurnInput(
+@@ -3048,6 +3070,7 @@ async function runTurnInput(
        applyTurnEnvironment(attachment, params.config);
      }
      applyChromeSetting(attachment, params.chromeEnabled);
@@ -444,7 +444,7 @@ index 1f014b194f47a97d00e0a6d59cb8efb2ea2f17ba..dc0f3311f917a00709a1adef3a73c122
  export const PROVIDER_COMMANDS_STATE_KIND = "bb/provider-commands";
  
 diff --git a/src/bridge/provider-maintenance.ts b/src/bridge/provider-maintenance.ts
-index bf05b3d41127eeb12f442bbed947329c274e3f34..9c44abebcc58927534e88a971627c9bc52180876 100644
+index 8408494d92f370b79373b8e87b2643ea30c00d54..e458a9fdb714e29c076ae75fa8d517adb6a66a63 100644
 --- a/src/bridge/provider-maintenance.ts
 +++ b/src/bridge/provider-maintenance.ts
 @@ -1,3 +1,9 @@
@@ -474,7 +474,7 @@ index bf05b3d41127eeb12f442bbed947329c274e3f34..9c44abebcc58927534e88a971627c9bc
    experimental_versionFrom as versionFrom,
  } from "@get-bb/plugin-sdk/provider-bridge";
  import { z } from "zod";
-@@ -350,7 +352,7 @@ export async function getClaudeProviderHealth(
+@@ -395,7 +397,7 @@ export async function getClaudeProviderHealth(
      return isSignedIn(account)
        ? healthResult("ready", {
            ...accountFields(

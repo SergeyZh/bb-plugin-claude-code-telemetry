@@ -3,7 +3,7 @@
 A standalone fork of BB's Claude Code provider, installed alongside it.
 
 - Plugin and provider ID: `claude-code-telemetry`
-- Version: `0.1.0-telemetry.21+upstream.e2445b0` (see [versioning](UPSTREAM.md#versioning))
+- Version: `0.1.0-telemetry.22+upstream.01e9f92` (see [versioning](UPSTREAM.md#versioning))
 - Picker name: **Claude Code Telemetry**
 - Original provider: `claude-code`, unchanged
 
@@ -18,7 +18,7 @@ as the built-in provider. It adds a separate picker entry and plugin settings;
 existing threads keep their provider, and the built-in provider stays available.
 
 This comparison is against the original provider at
-[`e2445b0` (2026-12-08)](https://github.com/get-bb/bb/tree/e2445b06cf7e37a233c074d3c9abfc65d5497684/plugins/provider-claude-code),
+[`01e9f92` (2026-12-08)](https://github.com/get-bb/bb/tree/01e9f924e9b7fa8edca5895c4226a3774193caad/plugins/provider-claude-code),
 the latest upstream provider revision imported into this fork.
 
 | Capability | Original provider at this revision | Claude Code Telemetry |
@@ -54,13 +54,17 @@ upstream copies and verifies that the resulting source files match this fork.
 
 ## Limitations and compatibility
 
-The latest import adds plugin-contributed HTTP MCP servers and probes saved
-session folders up to 16 at a time. HTTP MCP contributions require BB's #8914
+The latest import reads the update channel from Claude settings and waits for
+Claude initialization before confirming a new session or accepting input. It
+adds no host, SDK or CLI requirement. See
+[latest import notes](UPSTREAM.md#update-discovery-and-initialization-sync-2026-12-09).
+
+Plugin-contributed HTTP MCP servers require BB's #8914
 server/runtime support, host-daemon protocol >=293, and a contributing plugin
 (such as the updated MCP gateway, requiring host SDK >=0.6.236). Older hosts
 continue without contributions. The SDK pin and package floor remain 0.6.214;
 the exact new MCP schema is backported because SDK 0.6.236 is unpublished.
-See [latest import notes](UPSTREAM.md#http-mcp-and-session-lookup-sync-2026-12-08).
+See [HTTP MCP import notes](UPSTREAM.md#http-mcp-and-session-lookup-sync-2026-12-08).
 Remote pooled Claude requests still require the matching Account Pooler #8748
 update to supply the dedicated token header.
 
