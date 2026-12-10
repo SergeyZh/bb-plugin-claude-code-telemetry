@@ -1025,3 +1025,53 @@ live browser checks, Windows native checks, plugin reload, host update,
 automation creation, worker agents, or push occurred. The live test remained
 opt-in and disabled. The local integration commit uses per-command disabled
 signing without changing persistent Git settings.
+
+
+## Folder wording and sandbox transition sync, 2026-12-10
+
+Before editing, the checkout was clean at dispatched HEAD
+`8abb5b719c5df121537c66a1cec32a56a06cf858`, and the imported baseline matched
+`01e9f924e9b7fa8edca5895c4226a3774193caad`. Target-pinned GitHub provider
+history confirms exactly the two dispatched commits, oldest first; compare
+confirms the baseline is the merge base. Every provider file from baseline,
+intermediate and target archives was compared. Changed-file sets match the
+provider patches inspected from GitHub. Both patches applied in order without
+replacing fork files; only the provider skill path needed adaptation.
+All upstream regression adjustments and existing fork coverage are retained.
+The target package remains `0.1.0`; revision increases once from 22 to
+`0.1.0-telemetry.23+upstream.0ee4c59`. Both root lockfile versions and baseline
+links are updated. The generator checksum covers all 104 target provider files
+from the exact archive (see UPSTREAM.md).
+
+Final automated checks:
+
+- `npm run typecheck`: passed.
+- `npm test`: 596 passed, 1 opt-in live SDK test skipped (43 files passed,
+  1 skipped) on Vitest 5.1.2. Upstream regressions cover folder denial text,
+  Plan approvals after sandbox changes, Full Access round trips for turn/start
+  and turn/steer, enabling the sandbox live, and a deferred restart when
+  disabling it. Assertions verify preserved context and absence of an explicit
+  sandbox disable in live settings and restarted query options.
+  Existing telemetry, cache-write lifetimes, TTL/tooltips, conformance,
+  calibration, public-import and temporary sandbox coverage passed.
+- `npm run lint:type-aware`: passed, including typecheck.
+- `npm run build`: passed for server, host and frontend on BB 0.51.0. The
+  informational warning reports pinned SDK 0.6.214 versus build-host SDK
+  0.6.216; no `bb plugin types` repinning occurred. All three artifact metadata
+  files retain `claude-code-telemetry` and the new package version.
+- Both comparison patches regenerated against the exact target archive;
+  generator `--check` verifies freshness, application and resulting contents.
+- Working-tree and staged `git diff --check`: passed.
+
+No new host, SDK, wire, dependency or CLI requirement is introduced. Existing
+permission-settings and deferred session restart paths support this import.
+Agent SDK 0.3.337, Plugin SDK pin and package host floor 0.6.214 are unchanged;
+only the two root lockfile version entries changed. External host changes do
+not need backporting. Existing host/UI and Account Pooler limitations in
+UPSTREAM.md remain in effect. The upstream `failIfUnavailable: false` policy
+is retained; real sandbox availability and behavior were not validated here.
+
+No live Claude requests, live sandbox checks, browser checks, Windows native
+checks, plugin reload, host update, automation creation, worker agents, or push
+occurred. The live test remained opt-in and disabled. The local integration
+commit uses per-command disabled signing without changing persistent Git settings.

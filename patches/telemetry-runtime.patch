@@ -57,7 +57,7 @@ index 12a77d3b090bcc905a4d8e7b7667f2b1d025a8e8..7a259d86a84728e8bea245a6d88b8590
        passthrough: ["BB_CLAUDE_CODE_EXECUTABLE", "CLAUDE_CODE_OAUTH_TOKEN"],
      },
 diff --git a/src/bridge/bridge.ts b/src/bridge/bridge.ts
-index 84b91d9fd9b4bf77bc3ea352f93ca9c66dd04f6f..9eb7da8ef5deb85b90f013fbedaf454fa8ce8524 100644
+index ebc1c656b1af9aa755bc53c04db9196e1fb8459f..95e4126205d5789cbf4daa363a45fef776569b53 100644
 --- a/src/bridge/bridge.ts
 +++ b/src/bridge/bridge.ts
 @@ -13,11 +13,9 @@ import {
@@ -136,7 +136,7 @@ index 84b91d9fd9b4bf77bc3ea352f93ca9c66dd04f6f..9eb7da8ef5deb85b90f013fbedaf454f
  function applyChromeSetting(
    attachment: ThreadAttachment,
    enabled: boolean | undefined,
-@@ -1143,6 +1164,7 @@ function toSessionConstructionConfig(
+@@ -1149,6 +1170,7 @@ function toSessionConstructionConfig(
        permissionScope: params.permissionScope,
        plugins: params.plugins,
        sandboxEnabled: params.sandboxEnabled,
@@ -144,7 +144,7 @@ index 84b91d9fd9b4bf77bc3ea352f93ca9c66dd04f6f..9eb7da8ef5deb85b90f013fbedaf454f
      },
    };
  }
-@@ -2299,7 +2321,7 @@ function createForwardUserQuestionRequest(
+@@ -2305,7 +2327,7 @@ function createForwardUserQuestionRequest(
      });
  }
  
@@ -153,7 +153,7 @@ index 84b91d9fd9b4bf77bc3ea352f93ca9c66dd04f6f..9eb7da8ef5deb85b90f013fbedaf454f
  
  const requestAnswerResolutionSchema = z.object({
    kind: z.literal("request_answer"),
-@@ -3004,7 +3026,7 @@ async function handleThreadFork(
+@@ -3010,7 +3032,7 @@ async function handleThreadFork(
  }
  
  async function toClaudeSessionParams(
@@ -162,7 +162,7 @@ index 84b91d9fd9b4bf77bc3ea352f93ca9c66dd04f6f..9eb7da8ef5deb85b90f013fbedaf454f
  ): Promise<Record<string, unknown>> {
    const roots =
      configuredSkillRoots === null
-@@ -3048,6 +3070,7 @@ async function runTurnInput(
+@@ -3054,6 +3076,7 @@ async function runTurnInput(
        applyTurnEnvironment(attachment, params.config);
      }
      applyChromeSetting(attachment, params.chromeEnabled);
@@ -593,7 +593,7 @@ index 0000000000000000000000000000000000000000..2f586b11926fb45dc2fff3ebd5d4d797
 +  requestCancelled: "notifications/cancelled",
 +} as const;
 diff --git a/src/bridge/session-options.ts b/src/bridge/session-options.ts
-index c69a1af6797dee341fec4e4ac08a9bd096f0d2e2..ec7fc7fe1f3ad918dcb8c22e856e12f0d454dc2e 100644
+index da8dcbc6e28194ba241e083a22835f10fd2760ef..81d3590efec6b7134640ba555cb402d8d299fdcd 100644
 --- a/src/bridge/session-options.ts
 +++ b/src/bridge/session-options.ts
 @@ -9,6 +9,7 @@ import { accessSync, constants, statSync } from "node:fs";

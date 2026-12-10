@@ -14,20 +14,20 @@ instructions to reproduce and verify them.
 
 The package version follows
 `<upstream-provider-version>-telemetry.<revision>+upstream.<short-sha>`.
-The current version is `0.1.0-telemetry.22+upstream.01e9f92`:
+The current version is `0.1.0-telemetry.23+upstream.0ee4c59`:
 
 - `0.1.0` is the upstream BB provider package version, not the Claude Code CLI
   or Agent SDK version.
-- `telemetry.22` is this fork's release revision. Increment it for every release,
+- `telemetry.23` is this fork's release revision. Increment it for every release,
   including local fixes and upstream imports, even if upstream stays at `0.1.0`.
-- `upstream.01e9f92` identifies the latest fully imported upstream baseline.
+- `upstream.0ee4c59` identifies the latest fully imported upstream baseline.
   Use the first seven characters of its commit SHA; keep the full SHA and
   import date below and in the comparison-patch generator.
 
 This is valid SemVer. Build metadata after `+` does not affect version ordering;
 `telemetry.<revision>` determines the order of fork releases for the same base.
 A local fix after this release would be
-`0.1.0-telemetry.23+upstream.01e9f92`. A later upstream import would increment the
+`0.1.0-telemetry.24+upstream.0ee4c59`. A later upstream import would increment the
 revision again and replace the SHA with the newly imported baseline.
 
 ## Imported upstream fixes
@@ -856,6 +856,52 @@ No SDK repinning or helper backport is needed for this import. Older external
 recording replay harnesses must adopt #9114's initialization ordering before
 replaying this provider; this is a test-tooling limitation, not a host runtime
 requirement.
+
+Provider identity, request telemetry, cache-write lifetime breakdown, per-thread
+TTL and tooltips, standalone packaging, and fork regressions are preserved.
+No live Claude requests, plugin reload, host update, automation creation,
+worker agents, or push were performed.
+
+
+## Folder wording and sandbox transition sync, 2026-12-10
+
+Imported both provider commits after `01e9f92`, oldest first, through
+[`0ee4c59`](https://github.com/get-bb/bb/commit/0ee4c596cc8c8a280d62a44acc13c7938c1148b1):
+
+- [`101aad0`](https://github.com/get-bb/bb/commit/101aad051b58e770b9022b6ccc827355e7c9037d)
+  (2026-12-09), "Stop calling an agent's folder a "workspace" in UI, CLI and docs (#9152)":
+  use folder terminology in sandbox denial messages and environment terminology
+  in the provider skill. Existing API fields and identifiers remain unchanged.
+- [`0ee4c59`](https://github.com/get-bb/bb/commit/0ee4c596cc8c8a280d62a44acc13c7938c1148b1)
+  (2026-12-09), "Restart Claude instead of disabling its sandbox when bb's sandbox turns off (#9147)":
+  omit the sandbox flag when BB no longer owns it instead of explicitly disabling
+  Claude's sandbox. Restart before the next turn when leaving BB's sandbox,
+  preserving session context and user/project/local sandbox settings. Turning
+  BB's sandbox on still applies live. Active-turn steers keep the current
+  process until the next turn. Include all upstream regression adjustments.
+
+The initial checkout was clean at dispatched HEAD
+`8abb5b719c5df121537c66a1cec32a56a06cf858`, with the expected imported baseline
+`01e9f924e9b7fa8edca5895c4226a3774193caad`. Target-pinned GitHub provider
+history confirms exactly the two dispatched commits, and compare confirms
+baseline ancestry. Every provider file from all three exact archives was
+compared; the two ordered patches applied cleanly, adapting only the skill path.
+The target package remains `0.1.0`; revision increases once from 22 to
+`0.1.0-telemetry.23+upstream.0ee4c59`. The full imported baseline is
+`0ee4c596cc8c8a280d62a44acc13c7938c1148b1`; its 104 provider files have generator
+`digest()` SHA-256
+`2c08dcc9931bbe2bde0ceb79854e4493e7f52281d1c3f4b2e27e355ce3d1b8ec`.
+
+### SDK and host compatibility
+
+Neither commit requires a new host API, Plugin SDK, wire protocol, Claude CLI
+minimum or runtime dependency. The existing permission-settings and deferred
+restart paths support the change; Agent SDK 0.3.337 and Plugin SDK 0.6.214 stay
+unchanged. No external host changes need backporting for these provider changes.
+Existing host/UI and Account Pooler limitations above remain in effect.
+The upstream `failIfUnavailable: false` policy is unchanged: sandbox startup
+failure can still fall back on hosts without sandbox support. This import does
+not claim to change that policy or validate real CLI sandbox behavior.
 
 Provider identity, request telemetry, cache-write lifetime breakdown, per-thread
 TTL and tooltips, standalone packaging, and fork regressions are preserved.

@@ -5,7 +5,7 @@ provider and uses the same native login and CLI.
 ## Differences from the built-in provider
 
 Compared with the original provider at
-[01e9f92 (2026-12-08)](https://github.com/get-bb/bb/tree/01e9f924e9b7fa8edca5895c4226a3774193caad/plugins/provider-claude-code):
+[0ee4c59 (2026-12-09)](https://github.com/get-bb/bb/tree/0ee4c596cc8c8a280d62a44acc13c7938c1148b1/plugins/provider-claude-code):
 
 - Usage is reported for observed main-agent requests, with message-ID
   deduplication, instead of only a final turn aggregate. Unobserved usage is

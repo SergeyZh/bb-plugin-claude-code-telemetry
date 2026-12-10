@@ -57,8 +57,11 @@ selection does not fabricate observed TTL or write-lifetime telemetry.
   does not change the user's Claude defaults.
 - `sandboxEnabled` defaults to `true`. In Accept Edits and Approve for me modes
   bb runs Claude Code's Bash commands in its sandbox. Set it to `false` to use
-  Claude Code's own command approvals and sandbox settings instead. A change
-  restarts the thread's Claude process before its next turn, preserving context.
+  Claude Code's own command approvals and sandbox settings instead. Full Access
+  also uses Claude Code's own sandbox settings. Turning bb's sandbox on applies
+  from the thread's next turn. When a running thread leaves bb's sandbox (the
+  setting is turned off, or the thread switches to Full Access), bb restarts
+  its Claude process before the next turn, preserving context.
 - `fullAccessApprovalsEnabled` defaults to `false`, so Full Access approves
   every request Claude Code sends, and unattended threads never wait. Set it to
   `true` to show Claude Code's own prompts in Full Access: `permissions.ask`
@@ -82,7 +85,7 @@ selection does not fabricate observed TTL or write-lifetime telemetry.
   `bb project commands`, and `bb thread commands`. The provider reads them from
   Claude Code for the project folder without sending a prompt. With **No project**
   selected, it uses an empty catalog folder on the selected machine so global
-  commands appear before a workspace exists. Each thread refreshes them when a
+  commands appear before an environment exists. Each thread refreshes them when a
   turn starts. Commands for settings bb manages (such as
   `/model`, `/config`, `/fast`), terminal-only commands (such as `/doctor`),
   and bb's own skills are left out.
