@@ -5,7 +5,7 @@ provider and uses the same native login and CLI.
 ## Differences from the built-in provider
 
 Compared with the original provider at
-[0ee4c59 (2026-12-09)](https://github.com/get-bb/bb/tree/0ee4c596cc8c8a280d62a44acc13c7938c1148b1/plugins/provider-claude-code):
+[ccdc571 (2026-12-12)](https://github.com/get-bb/bb/tree/ccdc571a67a302cd0970356078cff4542526b744/plugins/provider-claude-code):
 
 - Usage is reported for observed main-agent requests, with message-ID
   deduplication, instead of only a final turn aggregate. Unobserved usage is
@@ -97,3 +97,10 @@ new provider identity. Sessions without accepted input remain fresh on rebuild
 or same-attachment resume. No new host, SDK, CLI or wire requirement is added;
 existing requirements above remain. See the
 [import notes](UPSTREAM.md#update-discovery-and-initialization-sync-2026-12-09).
+
+The Ultracode mode button beside the reasoning slider requires BB's #9474
+host/UI changes and the `reasoningSlider` experiment, off by default. The
+provider emits the existing `experimental_icon` field with `Sparkles`; SDK
+0.6.214 accepts it, while older hosts ignore it for reasoning levels. SDK
+0.6.268 documents the new interpretation but is not a provider dependency.
+No host-daemon protocol or runtime dependency change is required.

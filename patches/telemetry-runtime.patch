@@ -19,7 +19,7 @@ index 65cea1cc21de4d0e6ef8162412c31735df1ade11..c5645e0aa927511728636c68ccbc8b9d
 +  });
  });
 diff --git a/server.ts b/server.ts
-index 12a77d3b090bcc905a4d8e7b7667f2b1d025a8e8..7a259d86a84728e8bea245a6d88b8590a5511c61 100644
+index c43892c44d433f4df5692631cc5920b3206e3494..80ef83bd92ca0b9f4e48fbe43ef74d22929f4db7 100644
 --- a/server.ts
 +++ b/server.ts
 @@ -1,3 +1,4 @@
@@ -46,7 +46,7 @@ index 12a77d3b090bcc905a4d8e7b7667f2b1d025a8e8..7a259d86a84728e8bea245a6d88b8590
      capabilities: {
        supportsServiceTier: true,
        supportsNativeUserQuestion: true,
-@@ -117,7 +119,8 @@ export default function plugin(bb: BbPluginApi) {
+@@ -118,7 +120,8 @@ export default function plugin(bb: BbPluginApi) {
      ],
      composerActions: ["plan"],
      completedTurnDisplay: "flat",

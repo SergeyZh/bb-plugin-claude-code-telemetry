@@ -175,10 +175,10 @@ index 0000000000000000000000000000000000000000..2d6c97c2ceb3913ec3af0128ea6684c0
 +OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 +SOFTWARE.
 diff --git a/PLUGIN_OVERVIEW.md b/PLUGIN_OVERVIEW.md
-index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..b99ed761406142915b045933e3d49ae835c43743 100644
+index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..945f16136bb04d9deda143e6b61f72e130620652 100644
 --- a/PLUGIN_OVERVIEW.md
 +++ b/PLUGIN_OVERVIEW.md
-@@ -1,23 +1,99 @@
+@@ -1,23 +1,106 @@
 -Start a thread, pick Claude Code, and let it work in your repository from bb. The plugin drives the Claude Code CLI on the host machine. It streams the agent's work into the bb timeline.
 +Inspect Claude usage per observed request and choose a cache lifetime for each
 +thread. This experimental fork installs alongside BB's built-in Claude Code
@@ -194,7 +194,7 @@ index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..b99ed761406142915b045933e3d49ae8
 -  from your home directory and project.
 -- Health, usage, and install status for Claude Code on each host, with an install or update action.
 +Compared with the original provider at
-+[0ee4c59 (2026-12-09)](https://github.com/get-bb/bb/tree/0ee4c596cc8c8a280d62a44acc13c7938c1148b1/plugins/provider-claude-code):
++[ccdc571 (2026-12-12)](https://github.com/get-bb/bb/tree/ccdc571a67a302cd0970356078cff4542526b744/plugins/provider-claude-code):
  
 -## Settings
 +- Usage is reported for observed main-agent requests, with message-ID
@@ -294,18 +294,25 @@ index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..b99ed761406142915b045933e3d49ae8
 +or same-attachment resume. No new host, SDK, CLI or wire requirement is added;
 +existing requirements above remain. See the
 +[import notes](UPSTREAM.md#update-discovery-and-initialization-sync-2026-12-09).
++
++The Ultracode mode button beside the reasoning slider requires BB's #9474
++host/UI changes and the `reasoningSlider` experiment, off by default. The
++provider emits the existing `experimental_icon` field with `Sparkles`; SDK
++0.6.214 accepts it, while older hosts ignore it for reasoning levels. SDK
++0.6.268 documents the new interpretation but is not a provider dependency.
++No host-daemon protocol or runtime dependency change is required.
 diff --git a/README.md b/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..e4f4f1df64f3fef03b182f01c1fbbb2c20aafbfd
+index 0000000000000000000000000000000000000000..17c25b9916c6b07afb2fdf5c65f7555ca477a230
 --- /dev/null
 +++ b/README.md
-@@ -0,0 +1,269 @@
+@@ -0,0 +1,276 @@
 +# Claude Code Telemetry for BB
 +
 +A standalone fork of BB's Claude Code provider, installed alongside it.
 +
 +- Plugin and provider ID: `claude-code-telemetry`
-+- Version: `0.1.0-telemetry.23+upstream.0ee4c59` (see [versioning](UPSTREAM.md#versioning))
++- Version: `0.1.0-telemetry.24+upstream.ccdc571` (see [versioning](UPSTREAM.md#versioning))
 +- Picker name: **Claude Code Telemetry**
 +- Original provider: `claude-code`, unchanged
 +
@@ -320,7 +327,7 @@ index 0000000000000000000000000000000000000000..e4f4f1df64f3fef03b182f01c1fbbb2c
 +existing threads keep their provider, and the built-in provider stays available.
 +
 +This comparison is against the original provider at
-+[`0ee4c59` (2026-12-09)](https://github.com/get-bb/bb/tree/0ee4c596cc8c8a280d62a44acc13c7938c1148b1/plugins/provider-claude-code),
++[`ccdc571` (2026-12-12)](https://github.com/get-bb/bb/tree/ccdc571a67a302cd0970356078cff4542526b744/plugins/provider-claude-code),
 +the latest upstream provider revision imported into this fork.
 +
 +| Capability | Original provider at this revision | Claude Code Telemetry |
@@ -569,12 +576,19 @@ index 0000000000000000000000000000000000000000..e4f4f1df64f3fef03b182f01c1fbbb2c
 +Keeping the context breakdown during estimates needs #8288's BB thread-view
 +changes. The provider alone cannot add either host behavior. See the
 +[full import notes](UPSTREAM.md#mcp-fork-usage-and-context-sync-2026-12-02).
++
++The Ultracode mode button beside the reasoning slider requires BB's #9474
++host/UI changes and the `reasoningSlider` experiment, off by default. The
++provider emits the existing `experimental_icon` field with `Sparkles`; SDK
++0.6.214 accepts it, while older hosts ignore it for reasoning levels. SDK
++0.6.268 documents the new interpretation but is not a provider dependency.
++No host-daemon protocol or runtime dependency change is required.
 diff --git a/UPSTREAM.md b/UPSTREAM.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..a2ca36bed128c9a39eb329724449c7d3b260fe09
+index 0000000000000000000000000000000000000000..107d80f4dd3b4daa6d21b06271fab215c7da3c19
 --- /dev/null
 +++ b/UPSTREAM.md
-@@ -0,0 +1,909 @@
+@@ -0,0 +1,960 @@
 +# Upstream
 +
 +Forked from https://github.com/get-bb/bb/tree/916d684ac23d0b0de82c09cfc7553a50287d2188/plugins/provider-claude-code
@@ -591,20 +605,20 @@ index 0000000000000000000000000000000000000000..a2ca36bed128c9a39eb329724449c7d3
 +
 +The package version follows
 +`<upstream-provider-version>-telemetry.<revision>+upstream.<short-sha>`.
-+The current version is `0.1.0-telemetry.23+upstream.0ee4c59`:
++The current version is `0.1.0-telemetry.24+upstream.ccdc571`:
 +
 +- `0.1.0` is the upstream BB provider package version, not the Claude Code CLI
 +  or Agent SDK version.
-+- `telemetry.23` is this fork's release revision. Increment it for every release,
++- `telemetry.24` is this fork's release revision. Increment it for every release,
 +  including local fixes and upstream imports, even if upstream stays at `0.1.0`.
-+- `upstream.0ee4c59` identifies the latest fully imported upstream baseline.
++- `upstream.ccdc571` identifies the latest fully imported upstream baseline.
 +  Use the first seven characters of its commit SHA; keep the full SHA and
 +  import date below and in the comparison-patch generator.
 +
 +This is valid SemVer. Build metadata after `+` does not affect version ordering;
 +`telemetry.<revision>` determines the order of fork releases for the same base.
 +A local fix after this release would be
-+`0.1.0-telemetry.24+upstream.0ee4c59`. A later upstream import would increment the
++`0.1.0-telemetry.25+upstream.ccdc571`. A later upstream import would increment the
 +revision again and replace the SHA with the newly imported baseline.
 +
 +## Imported upstream fixes
@@ -1484,12 +1498,63 @@ index 0000000000000000000000000000000000000000..a2ca36bed128c9a39eb329724449c7d3
 +TTL and tooltips, standalone packaging, and fork regressions are preserved.
 +No live Claude requests, plugin reload, host update, automation creation,
 +worker agents, or push were performed.
++
++
++## State notification and reasoning icon sync, 2026-12-12
++
++Imported both provider commits after `0ee4c59`, oldest first, through
++[`ccdc571`](https://github.com/get-bb/bb/commit/ccdc571a67a302cd0970356078cff4542526b744):
++
++- [`38eb1da`](https://github.com/get-bb/bb/commit/38eb1daf1f22cbd65944f01ea0512b8993ec64d2)
++  (2026-12-11), "Classify Claude Code and Codex state notifications as noise (#9280)":
++  recognize `permission_check_status` and `vcs_state_changed` system events as
++  noise instead of recording unhandled events. `code_change_published` remains
++  unknown because its PR URL is a real coverage gap. All six upstream regression
++  cases are imported; Codex changes belong to its separate provider.
++- [`ccdc571`](https://github.com/get-bb/bb/commit/ccdc571a67a302cd0970356078cff4542526b744)
++  (2026-12-12), "Experiment: adjust reasoning with a stepped slider (#9474)":
++  declare `experimental_icon: "Sparkles"` for Ultracode so supported hosts can
++  show it as a separate mode beside the experimental reasoning slider.
++
++The initial checkout was clean at dispatched HEAD
++`9a18097ba1a0b178019ee174ac093b55e3c9cc06`, and the imported baseline matched
++`0ee4c596cc8c8a280d62a44acc13c7938c1148b1`. Target-pinned GitHub history
++confirms exactly these two provider commits; compare confirms the baseline is
++the merge base. Every provider file from all three exact archives was compared.
++Only the three notification source/test files and `server.ts` changed; both
++ordered patches applied without conflicts or replacing fork files wholesale.
++The target package remains `0.1.0`; revision increases once from 23 to
++`0.1.0-telemetry.24+upstream.ccdc571`. The full imported baseline is
++`ccdc571a67a302cd0970356078cff4542526b744`; its 104 provider files have generator
++`digest()` SHA-256
++`e4b9c70fcd38f6857bdea36cbeabf935b5f42f9d579e6cb2f725e840454c186c`.
++
++### SDK and host compatibility
++
++The Ultracode mode button beside the reasoning slider requires BB's #9474
++host/UI changes and the `reasoningSlider` experiment, off by default. The
++provider emits the existing `experimental_icon` field with `Sparkles`; SDK
++0.6.214 accepts it, while older hosts ignore it for reasoning levels. SDK
++0.6.268 documents the new interpretation but is not a provider dependency.
++No host-daemon protocol or runtime dependency change is required.
++
++The noise classification requires no new host API, SDK, wire protocol, Claude
++CLI minimum or runtime dependency. Plugin SDK pin and package host floor remain
++0.6.214, and Agent SDK remains 0.3.337. No dependencies were repinned. The slider
++and mode toggle are host features; this standalone provider fully imports its
++metadata change without claiming to supply the host UI. Existing host/UI and
++external Account Pooler limitations above remain in effect.
++
++Provider identity, request telemetry, cache-write lifetime breakdown, per-thread
++TTL and tooltips, standalone packaging, and fork regressions are preserved.
++No live Claude requests, plugin reload, host update, automation creation,
++worker agents, or push were performed.
 diff --git a/VERIFICATION.md b/VERIFICATION.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..9e9162c5ef724acc9a21f240a10f59acc1b6bc58
+index 0000000000000000000000000000000000000000..5fb7c562b9277322f2ec9a60959014dcb705be69
 --- /dev/null
 +++ b/VERIFICATION.md
-@@ -0,0 +1,1077 @@
+@@ -0,0 +1,1129 @@
 +# Verification
 +
 +Verified locally on 2026-11-01 with BB 0.48.1 and Plugin SDK 0.6.104.
@@ -2567,6 +2632,58 @@ index 0000000000000000000000000000000000000000..9e9162c5ef724acc9a21f240a10f59ac
 +checks, plugin reload, host update, automation creation, worker agents, or push
 +occurred. The live test remained opt-in and disabled. The local integration
 +commit uses per-command disabled signing without changing persistent Git settings.
++
++
++## State notification and reasoning icon sync, 2026-12-12
++
++Before editing, the checkout was clean at dispatched HEAD
++`9a18097ba1a0b178019ee174ac093b55e3c9cc06`, and the imported baseline matched
++`0ee4c596cc8c8a280d62a44acc13c7938c1148b1`. GitHub history pinned to target
++`ccdc571a67a302cd0970356078cff4542526b744` confirms exactly the two dispatched
++provider commits, oldest first; compare confirms the baseline is the merge
++base. Every provider file from all three exact archives was compared, and the
++old source checksum was independently verified. The ordered changed-file sets
++match the inspected GitHub provider patches. Both patches applied without
++conflicts or replacing fork files wholesale. All six upstream regression cases
++and existing fork coverage are retained.
++
++The target package remains `0.1.0`; revision increases once from 23 to
++`0.1.0-telemetry.24+upstream.ccdc571`. Both root lockfile versions and baseline
++links are updated. The generator checksum covers all 104 target provider files
++from the exact archive (see UPSTREAM.md).
++
++Final automated checks:
++
++- `npm run typecheck`: passed.
++- `npm test`: 602 passed, 1 opt-in live SDK test skipped (43 files passed,
++  1 skipped) on Vitest 5.1.2. The new tests cover checking/done permission
++  status, VCS state notifications, and the deliberate unknown classification
++  for `code_change_published`. Existing telemetry, cache-write lifetimes,
++  TTL/tooltips, conformance, calibration, public-import and temporary sandbox
++  coverage passed.
++- `npm run build`: passed for server, host and frontend on BB 0.51.0. The
++  informational warning reports pinned SDK 0.6.214 versus build-host SDK
++  0.6.216; no `bb plugin types` repinning occurred. All three artifact metadata
++  files retain `claude-code-telemetry` and the new package version.
++- Both comparison patches regenerated against the exact target archive;
++  generator `--check` verifies freshness, application and resulting contents.
++- Working-tree and staged `git diff --check`: passed.
++
++Plugin SDK 0.6.214 already declares `experimental_icon` on option descriptors;
++no dependency or host floor is changed. SDK 0.6.268 documents its interpretation
++as a separate reasoning mode button. Displaying that Ultracode button requires
++BB's #9474 host/UI changes and the `reasoningSlider` experiment (off by default).
++Older hosts ignore this icon for reasoning levels. The provider cannot supply
++the host slider or toggle behavior. No new host-daemon protocol, Claude CLI
++minimum or runtime dependency is introduced. Agent SDK remains 0.3.337, Plugin
++SDK pin and package host floor remain 0.6.214; only the two root lockfile version
++entries changed. Noise classification requires no new host API. Existing
++host/UI and external Account Pooler limitations in UPSTREAM.md remain in effect.
++
++No live Claude requests, live slider/browser checks, Windows native checks,
++plugin reload, host update, automation creation, worker agents, or push occurred.
++The live test remained opt-in and disabled. The local integration commit uses
++per-command disabled signing without changing persistent Git settings.
 diff --git a/app.tsx b/app.tsx
 index 65cea1cc21de4d0e6ef8162412c31735df1ade11..c5645e0aa927511728636c68ccbc8b9d83fc30a9 100644
 --- a/app.tsx
@@ -2589,19 +2706,19 @@ index 65cea1cc21de4d0e6ef8162412c31735df1ade11..c5645e0aa927511728636c68ccbc8b9d
  });
 diff --git a/package-lock.json b/package-lock.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..75df19192169121f0d1f4047b830202f052c3033
+index 0000000000000000000000000000000000000000..1b093d16ec0f7d00848abdf650fee14ca50159f4
 --- /dev/null
 +++ b/package-lock.json
 @@ -0,0 +1,4414 @@
 +{
 +  "name": "bb-plugin-claude-code-telemetry",
-+  "version": "0.1.0-telemetry.23+upstream.0ee4c59",
++  "version": "0.1.0-telemetry.24+upstream.ccdc571",
 +  "lockfileVersion": 3,
 +  "requires": true,
 +  "packages": {
 +    "": {
 +      "name": "bb-plugin-claude-code-telemetry",
-+      "version": "0.1.0-telemetry.23+upstream.0ee4c59",
++      "version": "0.1.0-telemetry.24+upstream.ccdc571",
 +      "license": "MIT",
 +      "dependencies": {
 +        "@anthropic-ai/claude-agent-sdk": "^0.3.337",
@@ -7008,7 +7125,7 @@ index 0000000000000000000000000000000000000000..75df19192169121f0d1f4047b830202f
 +  }
 +}
 diff --git a/package.json b/package.json
-index 5d296c135671d5ae37cab30cab93296f086bd0ed..5949835732391ba2d694c0b3c31590ad3bf324b9 100644
+index 5d296c135671d5ae37cab30cab93296f086bd0ed..4fa516288f21226cb7fa4a34920f0e5af8021635 100644
 --- a/package.json
 +++ b/package.json
 @@ -1,16 +1,17 @@
@@ -7016,7 +7133,7 @@ index 5d296c135671d5ae37cab30cab93296f086bd0ed..5949835732391ba2d694c0b3c31590ad
 -  "name": "bb-plugin-provider-claude-code",
 -  "version": "0.1.0",
 +  "name": "bb-plugin-claude-code-telemetry",
-+  "version": "0.1.0-telemetry.23+upstream.0ee4c59",
++  "version": "0.1.0-telemetry.24+upstream.ccdc571",
    "private": true,
    "type": "module",
 -  "description": "Run bb threads with Claude Code.",
@@ -7501,7 +7618,7 @@ index 0000000000000000000000000000000000000000..9782f02ef9c13bb20d14c11446607909
 +    unittest.main()
 diff --git a/scripts/update-upstream-patches.py b/scripts/update-upstream-patches.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..5a93d01ae90ebcb7410dc032bccf27d897bc9c05
+index 0000000000000000000000000000000000000000..fd1db449850081ec3e52a56c1d1f50d76dcf1ded
 --- /dev/null
 +++ b/scripts/update-upstream-patches.py
 @@ -0,0 +1,203 @@
@@ -7517,8 +7634,8 @@ index 0000000000000000000000000000000000000000..5a93d01ae90ebcb7410dc032bccf27d8
 +import urllib.request
 +
 +
-+UPSTREAM_COMMIT = "0ee4c596cc8c8a280d62a44acc13c7938c1148b1"
-+UPSTREAM_SOURCE_SHA256 = "2c08dcc9931bbe2bde0ceb79854e4493e7f52281d1c3f4b2e27e355ce3d1b8ec"
++UPSTREAM_COMMIT = "ccdc571a67a302cd0970356078cff4542526b744"
++UPSTREAM_SOURCE_SHA256 = "e4b9c70fcd38f6857bdea36cbeabf935b5f42f9d579e6cb2f725e840454c186c"
 +ROOT = Path(__file__).resolve().parents[1]
 +GIT = ["git", "-c", "core.autocrlf=false", "-c", "core.filemode=false"]
 +
@@ -7909,7 +8026,7 @@ index 0000000000000000000000000000000000000000..ecb3bd4df78e00537b158dd4266b0d3e
 +  return experimental_sandboxTempDir();
 +}
 diff --git a/server.ts b/server.ts
-index 12a77d3b090bcc905a4d8e7b7667f2b1d025a8e8..7a259d86a84728e8bea245a6d88b8590a5511c61 100644
+index c43892c44d433f4df5692631cc5920b3206e3494..80ef83bd92ca0b9f4e48fbe43ef74d22929f4db7 100644
 --- a/server.ts
 +++ b/server.ts
 @@ -1,3 +1,4 @@
@@ -7936,7 +8053,7 @@ index 12a77d3b090bcc905a4d8e7b7667f2b1d025a8e8..7a259d86a84728e8bea245a6d88b8590
      capabilities: {
        supportsServiceTier: true,
        supportsNativeUserQuestion: true,
-@@ -117,7 +119,8 @@ export default function plugin(bb: BbPluginApi) {
+@@ -118,7 +120,8 @@ export default function plugin(bb: BbPluginApi) {
      ],
      composerActions: ["plan"],
      completedTurnDisplay: "flat",
@@ -10574,7 +10691,7 @@ index 17ab25673bb3fa0898e243335deff44ebb388b30..0dc29f9a8cfda6ec69da73831ee16058
      textDeltaFlushMs: 0,
    });
 diff --git a/src/delta-translation.test.ts b/src/delta-translation.test.ts
-index a333423a2515d63ced44ec268adbaa02c765a8e9..97f28b62d4464d6df7e58e6207502b239f1fc30f 100644
+index 906eb3adf1fdaf9989d1040135945c83bd40a880..996117f857e8719cbc7782793788926304734ac4 100644
 --- a/src/delta-translation.test.ts
 +++ b/src/delta-translation.test.ts
 @@ -1240,7 +1240,7 @@ describe("claude unhandled and ignored events", () => {
@@ -10595,7 +10712,7 @@ index a333423a2515d63ced44ec268adbaa02c765a8e9..97f28b62d4464d6df7e58e6207502b23
          rawType: "sdk/result",
          scope: threadScope(),
          rawEvent: expect.objectContaining({
-@@ -1989,7 +1989,7 @@ describe("claude error translation", () => {
+@@ -2027,7 +2027,7 @@ describe("claude error translation", () => {
          type: "provider/rateLimits/updated",
          scope: threadScope(),
          rateLimits: expect.objectContaining({

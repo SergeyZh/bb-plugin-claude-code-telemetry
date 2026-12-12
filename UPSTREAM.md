@@ -14,20 +14,20 @@ instructions to reproduce and verify them.
 
 The package version follows
 `<upstream-provider-version>-telemetry.<revision>+upstream.<short-sha>`.
-The current version is `0.1.0-telemetry.23+upstream.0ee4c59`:
+The current version is `0.1.0-telemetry.24+upstream.ccdc571`:
 
 - `0.1.0` is the upstream BB provider package version, not the Claude Code CLI
   or Agent SDK version.
-- `telemetry.23` is this fork's release revision. Increment it for every release,
+- `telemetry.24` is this fork's release revision. Increment it for every release,
   including local fixes and upstream imports, even if upstream stays at `0.1.0`.
-- `upstream.0ee4c59` identifies the latest fully imported upstream baseline.
+- `upstream.ccdc571` identifies the latest fully imported upstream baseline.
   Use the first seven characters of its commit SHA; keep the full SHA and
   import date below and in the comparison-patch generator.
 
 This is valid SemVer. Build metadata after `+` does not affect version ordering;
 `telemetry.<revision>` determines the order of fork releases for the same base.
 A local fix after this release would be
-`0.1.0-telemetry.24+upstream.0ee4c59`. A later upstream import would increment the
+`0.1.0-telemetry.25+upstream.ccdc571`. A later upstream import would increment the
 revision again and replace the SHA with the newly imported baseline.
 
 ## Imported upstream fixes
@@ -902,6 +902,57 @@ Existing host/UI and Account Pooler limitations above remain in effect.
 The upstream `failIfUnavailable: false` policy is unchanged: sandbox startup
 failure can still fall back on hosts without sandbox support. This import does
 not claim to change that policy or validate real CLI sandbox behavior.
+
+Provider identity, request telemetry, cache-write lifetime breakdown, per-thread
+TTL and tooltips, standalone packaging, and fork regressions are preserved.
+No live Claude requests, plugin reload, host update, automation creation,
+worker agents, or push were performed.
+
+
+## State notification and reasoning icon sync, 2026-12-12
+
+Imported both provider commits after `0ee4c59`, oldest first, through
+[`ccdc571`](https://github.com/get-bb/bb/commit/ccdc571a67a302cd0970356078cff4542526b744):
+
+- [`38eb1da`](https://github.com/get-bb/bb/commit/38eb1daf1f22cbd65944f01ea0512b8993ec64d2)
+  (2026-12-11), "Classify Claude Code and Codex state notifications as noise (#9280)":
+  recognize `permission_check_status` and `vcs_state_changed` system events as
+  noise instead of recording unhandled events. `code_change_published` remains
+  unknown because its PR URL is a real coverage gap. All six upstream regression
+  cases are imported; Codex changes belong to its separate provider.
+- [`ccdc571`](https://github.com/get-bb/bb/commit/ccdc571a67a302cd0970356078cff4542526b744)
+  (2026-12-12), "Experiment: adjust reasoning with a stepped slider (#9474)":
+  declare `experimental_icon: "Sparkles"` for Ultracode so supported hosts can
+  show it as a separate mode beside the experimental reasoning slider.
+
+The initial checkout was clean at dispatched HEAD
+`9a18097ba1a0b178019ee174ac093b55e3c9cc06`, and the imported baseline matched
+`0ee4c596cc8c8a280d62a44acc13c7938c1148b1`. Target-pinned GitHub history
+confirms exactly these two provider commits; compare confirms the baseline is
+the merge base. Every provider file from all three exact archives was compared.
+Only the three notification source/test files and `server.ts` changed; both
+ordered patches applied without conflicts or replacing fork files wholesale.
+The target package remains `0.1.0`; revision increases once from 23 to
+`0.1.0-telemetry.24+upstream.ccdc571`. The full imported baseline is
+`ccdc571a67a302cd0970356078cff4542526b744`; its 104 provider files have generator
+`digest()` SHA-256
+`e4b9c70fcd38f6857bdea36cbeabf935b5f42f9d579e6cb2f725e840454c186c`.
+
+### SDK and host compatibility
+
+The Ultracode mode button beside the reasoning slider requires BB's #9474
+host/UI changes and the `reasoningSlider` experiment, off by default. The
+provider emits the existing `experimental_icon` field with `Sparkles`; SDK
+0.6.214 accepts it, while older hosts ignore it for reasoning levels. SDK
+0.6.268 documents the new interpretation but is not a provider dependency.
+No host-daemon protocol or runtime dependency change is required.
+
+The noise classification requires no new host API, SDK, wire protocol, Claude
+CLI minimum or runtime dependency. Plugin SDK pin and package host floor remain
+0.6.214, and Agent SDK remains 0.3.337. No dependencies were repinned. The slider
+and mode toggle are host features; this standalone provider fully imports its
+metadata change without claiming to supply the host UI. Existing host/UI and
+external Account Pooler limitations above remain in effect.
 
 Provider identity, request telemetry, cache-write lifetime breakdown, per-thread
 TTL and tooltips, standalone packaging, and fork regressions are preserved.

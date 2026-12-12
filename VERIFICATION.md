@@ -1075,3 +1075,55 @@ No live Claude requests, live sandbox checks, browser checks, Windows native
 checks, plugin reload, host update, automation creation, worker agents, or push
 occurred. The live test remained opt-in and disabled. The local integration
 commit uses per-command disabled signing without changing persistent Git settings.
+
+
+## State notification and reasoning icon sync, 2026-12-12
+
+Before editing, the checkout was clean at dispatched HEAD
+`9a18097ba1a0b178019ee174ac093b55e3c9cc06`, and the imported baseline matched
+`0ee4c596cc8c8a280d62a44acc13c7938c1148b1`. GitHub history pinned to target
+`ccdc571a67a302cd0970356078cff4542526b744` confirms exactly the two dispatched
+provider commits, oldest first; compare confirms the baseline is the merge
+base. Every provider file from all three exact archives was compared, and the
+old source checksum was independently verified. The ordered changed-file sets
+match the inspected GitHub provider patches. Both patches applied without
+conflicts or replacing fork files wholesale. All six upstream regression cases
+and existing fork coverage are retained.
+
+The target package remains `0.1.0`; revision increases once from 23 to
+`0.1.0-telemetry.24+upstream.ccdc571`. Both root lockfile versions and baseline
+links are updated. The generator checksum covers all 104 target provider files
+from the exact archive (see UPSTREAM.md).
+
+Final automated checks:
+
+- `npm run typecheck`: passed.
+- `npm test`: 602 passed, 1 opt-in live SDK test skipped (43 files passed,
+  1 skipped) on Vitest 5.1.2. The new tests cover checking/done permission
+  status, VCS state notifications, and the deliberate unknown classification
+  for `code_change_published`. Existing telemetry, cache-write lifetimes,
+  TTL/tooltips, conformance, calibration, public-import and temporary sandbox
+  coverage passed.
+- `npm run build`: passed for server, host and frontend on BB 0.51.0. The
+  informational warning reports pinned SDK 0.6.214 versus build-host SDK
+  0.6.216; no `bb plugin types` repinning occurred. All three artifact metadata
+  files retain `claude-code-telemetry` and the new package version.
+- Both comparison patches regenerated against the exact target archive;
+  generator `--check` verifies freshness, application and resulting contents.
+- Working-tree and staged `git diff --check`: passed.
+
+Plugin SDK 0.6.214 already declares `experimental_icon` on option descriptors;
+no dependency or host floor is changed. SDK 0.6.268 documents its interpretation
+as a separate reasoning mode button. Displaying that Ultracode button requires
+BB's #9474 host/UI changes and the `reasoningSlider` experiment (off by default).
+Older hosts ignore this icon for reasoning levels. The provider cannot supply
+the host slider or toggle behavior. No new host-daemon protocol, Claude CLI
+minimum or runtime dependency is introduced. Agent SDK remains 0.3.337, Plugin
+SDK pin and package host floor remain 0.6.214; only the two root lockfile version
+entries changed. Noise classification requires no new host API. Existing
+host/UI and external Account Pooler limitations in UPSTREAM.md remain in effect.
+
+No live Claude requests, live slider/browser checks, Windows native checks,
+plugin reload, host update, automation creation, worker agents, or push occurred.
+The live test remained opt-in and disabled. The local integration commit uses
+per-command disabled signing without changing persistent Git settings.

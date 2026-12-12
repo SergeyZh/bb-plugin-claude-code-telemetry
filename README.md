@@ -3,7 +3,7 @@
 A standalone fork of BB's Claude Code provider, installed alongside it.
 
 - Plugin and provider ID: `claude-code-telemetry`
-- Version: `0.1.0-telemetry.23+upstream.0ee4c59` (see [versioning](UPSTREAM.md#versioning))
+- Version: `0.1.0-telemetry.24+upstream.ccdc571` (see [versioning](UPSTREAM.md#versioning))
 - Picker name: **Claude Code Telemetry**
 - Original provider: `claude-code`, unchanged
 
@@ -18,7 +18,7 @@ as the built-in provider. It adds a separate picker entry and plugin settings;
 existing threads keep their provider, and the built-in provider stays available.
 
 This comparison is against the original provider at
-[`0ee4c59` (2026-12-09)](https://github.com/get-bb/bb/tree/0ee4c596cc8c8a280d62a44acc13c7938c1148b1/plugins/provider-claude-code),
+[`ccdc571` (2026-12-12)](https://github.com/get-bb/bb/tree/ccdc571a67a302cd0970356078cff4542526b744/plugins/provider-claude-code),
 the latest upstream provider revision imported into this fork.
 
 | Capability | Original provider at this revision | Claude Code Telemetry |
@@ -267,3 +267,10 @@ MCP sign-in warning grouping requires #8336 and host-daemon protocol >=286.
 Keeping the context breakdown during estimates needs #8288's BB thread-view
 changes. The provider alone cannot add either host behavior. See the
 [full import notes](UPSTREAM.md#mcp-fork-usage-and-context-sync-2026-12-02).
+
+The Ultracode mode button beside the reasoning slider requires BB's #9474
+host/UI changes and the `reasoningSlider` experiment, off by default. The
+provider emits the existing `experimental_icon` field with `Sparkles`; SDK
+0.6.214 accepts it, while older hosts ignore it for reasoning levels. SDK
+0.6.268 documents the new interpretation but is not a provider dependency.
+No host-daemon protocol or runtime dependency change is required.
