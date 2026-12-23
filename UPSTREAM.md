@@ -14,20 +14,20 @@ instructions to reproduce and verify them.
 
 The package version follows
 `<upstream-provider-version>-telemetry.<revision>+upstream.<short-sha>`.
-The current version is `0.1.0-telemetry.24+upstream.ccdc571`:
+The current version is `0.1.0-telemetry.25+upstream.63d0c6f`:
 
 - `0.1.0` is the upstream BB provider package version, not the Claude Code CLI
   or Agent SDK version.
-- `telemetry.24` is this fork's release revision. Increment it for every release,
+- `telemetry.25` is this fork's release revision. Increment it for every release,
   including local fixes and upstream imports, even if upstream stays at `0.1.0`.
-- `upstream.ccdc571` identifies the latest fully imported upstream baseline.
+- `upstream.63d0c6f` identifies the latest fully imported upstream baseline.
   Use the first seven characters of its commit SHA; keep the full SHA and
   import date below and in the comparison-patch generator.
 
 This is valid SemVer. Build metadata after `+` does not affect version ordering;
 `telemetry.<revision>` determines the order of fork releases for the same base.
 A local fix after this release would be
-`0.1.0-telemetry.25+upstream.ccdc571`. A later upstream import would increment the
+`0.1.0-telemetry.26+upstream.63d0c6f`. A later upstream import would increment the
 revision again and replace the SHA with the newly imported baseline.
 
 ## Imported upstream fixes
@@ -956,5 +956,40 @@ external Account Pooler limitations above remain in effect.
 
 Provider identity, request telemetry, cache-write lifetime breakdown, per-thread
 TTL and tooltips, standalone packaging, and fork regressions are preserved.
+No live Claude requests, plugin reload, host update, automation creation,
+worker agents, or push were performed.
+
+
+## Sandbox SDK contract sync, 2026-12-23
+
+Imported all provider changes through
+[`63d0c6f`](https://github.com/get-bb/bb/commit/63d0c6fa7882fbbe84488a30f655aa4546f8dabd)
+(2026-12-22), "Fix Claude Code and Tasks fork checks with newer SDK and ProseMirror types (#10316)".
+Sandbox options now satisfy both `Options["sandbox"]` and `Settings["sandbox"]`;
+the sandbox builder returns that shared session contract. Runtime permissions
+are unchanged. The Tasks editor changes belong to a separate plugin.
+
+The checkout was clean at dispatched HEAD
+`aefa8dde01afb656d9c77316c10aaedecfd857c8`, with imported baseline
+`ccdc571a67a302cd0970356078cff4542526b744`. Target-pinned provider history
+contains exactly the dispatched commit; GitHub compare confirms baseline
+ancestry. Comparing all files in both exact archives confirms only the two
+provider type annotations changed, with no new upstream tests. Both changes
+were applied without replacing fork files wholesale. The upstream version
+remains `0.1.0`; revision increases once from 24 to
+`0.1.0-telemetry.25+upstream.63d0c6f`. The full imported baseline is
+`63d0c6fa7882fbbe84488a30f655aa4546f8dabd`; its 104 provider files have generator
+`digest()` SHA-256
+`6e70d95fad9d50061db743309d69fece8cd2a20d2ec10a326aca34ea63482604`.
+
+No new host API, Plugin SDK, wire protocol, Claude CLI minimum or runtime
+dependency is required. Agent SDK 0.3.337 and Plugin SDK 0.6.214 remain unchanged;
+the intersection accommodates SDK launch/live-update contract differences
+without dependency repinning. Existing host/UI and external Account Pooler
+requirements remain in effect. The unrelated Tasks/ProseMirror changes are not
+a provider dependency.
+
+Provider identity, request telemetry, cache-write lifetime breakdown, per-thread
+TTL and tooltips, standalone packaging, and all fork regressions are preserved.
 No live Claude requests, plugin reload, host update, automation creation,
 worker agents, or push were performed.

@@ -175,7 +175,7 @@ index 0000000000000000000000000000000000000000..2d6c97c2ceb3913ec3af0128ea6684c0
 +OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 +SOFTWARE.
 diff --git a/PLUGIN_OVERVIEW.md b/PLUGIN_OVERVIEW.md
-index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..945f16136bb04d9deda143e6b61f72e130620652 100644
+index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..a62ba6503b71ec231ec970487d28bc203c8934c6 100644
 --- a/PLUGIN_OVERVIEW.md
 +++ b/PLUGIN_OVERVIEW.md
 @@ -1,23 +1,106 @@
@@ -194,7 +194,7 @@ index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..945f16136bb04d9deda143e6b61f72e1
 -  from your home directory and project.
 -- Health, usage, and install status for Claude Code on each host, with an install or update action.
 +Compared with the original provider at
-+[ccdc571 (2026-12-12)](https://github.com/get-bb/bb/tree/ccdc571a67a302cd0970356078cff4542526b744/plugins/provider-claude-code):
++[63d0c6f (2026-12-22)](https://github.com/get-bb/bb/tree/63d0c6fa7882fbbe84488a30f655aa4546f8dabd/plugins/provider-claude-code):
  
 -## Settings
 +- Usage is reported for observed main-agent requests, with message-ID
@@ -303,7 +303,7 @@ index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..945f16136bb04d9deda143e6b61f72e1
 +No host-daemon protocol or runtime dependency change is required.
 diff --git a/README.md b/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..17c25b9916c6b07afb2fdf5c65f7555ca477a230
+index 0000000000000000000000000000000000000000..1cc12658ffafcac5249c51a80d962c807b345dbe
 --- /dev/null
 +++ b/README.md
 @@ -0,0 +1,276 @@
@@ -312,7 +312,7 @@ index 0000000000000000000000000000000000000000..17c25b9916c6b07afb2fdf5c65f7555c
 +A standalone fork of BB's Claude Code provider, installed alongside it.
 +
 +- Plugin and provider ID: `claude-code-telemetry`
-+- Version: `0.1.0-telemetry.24+upstream.ccdc571` (see [versioning](UPSTREAM.md#versioning))
++- Version: `0.1.0-telemetry.25+upstream.63d0c6f` (see [versioning](UPSTREAM.md#versioning))
 +- Picker name: **Claude Code Telemetry**
 +- Original provider: `claude-code`, unchanged
 +
@@ -327,7 +327,7 @@ index 0000000000000000000000000000000000000000..17c25b9916c6b07afb2fdf5c65f7555c
 +existing threads keep their provider, and the built-in provider stays available.
 +
 +This comparison is against the original provider at
-+[`ccdc571` (2026-12-12)](https://github.com/get-bb/bb/tree/ccdc571a67a302cd0970356078cff4542526b744/plugins/provider-claude-code),
++[`63d0c6f` (2026-12-22)](https://github.com/get-bb/bb/tree/63d0c6fa7882fbbe84488a30f655aa4546f8dabd/plugins/provider-claude-code),
 +the latest upstream provider revision imported into this fork.
 +
 +| Capability | Original provider at this revision | Claude Code Telemetry |
@@ -585,10 +585,10 @@ index 0000000000000000000000000000000000000000..17c25b9916c6b07afb2fdf5c65f7555c
 +No host-daemon protocol or runtime dependency change is required.
 diff --git a/UPSTREAM.md b/UPSTREAM.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..107d80f4dd3b4daa6d21b06271fab215c7da3c19
+index 0000000000000000000000000000000000000000..5bed06af591dbed101a982557f72c00c831b9862
 --- /dev/null
 +++ b/UPSTREAM.md
-@@ -0,0 +1,960 @@
+@@ -0,0 +1,995 @@
 +# Upstream
 +
 +Forked from https://github.com/get-bb/bb/tree/916d684ac23d0b0de82c09cfc7553a50287d2188/plugins/provider-claude-code
@@ -605,20 +605,20 @@ index 0000000000000000000000000000000000000000..107d80f4dd3b4daa6d21b06271fab215
 +
 +The package version follows
 +`<upstream-provider-version>-telemetry.<revision>+upstream.<short-sha>`.
-+The current version is `0.1.0-telemetry.24+upstream.ccdc571`:
++The current version is `0.1.0-telemetry.25+upstream.63d0c6f`:
 +
 +- `0.1.0` is the upstream BB provider package version, not the Claude Code CLI
 +  or Agent SDK version.
-+- `telemetry.24` is this fork's release revision. Increment it for every release,
++- `telemetry.25` is this fork's release revision. Increment it for every release,
 +  including local fixes and upstream imports, even if upstream stays at `0.1.0`.
-+- `upstream.ccdc571` identifies the latest fully imported upstream baseline.
++- `upstream.63d0c6f` identifies the latest fully imported upstream baseline.
 +  Use the first seven characters of its commit SHA; keep the full SHA and
 +  import date below and in the comparison-patch generator.
 +
 +This is valid SemVer. Build metadata after `+` does not affect version ordering;
 +`telemetry.<revision>` determines the order of fork releases for the same base.
 +A local fix after this release would be
-+`0.1.0-telemetry.25+upstream.ccdc571`. A later upstream import would increment the
++`0.1.0-telemetry.26+upstream.63d0c6f`. A later upstream import would increment the
 +revision again and replace the SHA with the newly imported baseline.
 +
 +## Imported upstream fixes
@@ -1549,12 +1549,47 @@ index 0000000000000000000000000000000000000000..107d80f4dd3b4daa6d21b06271fab215
 +TTL and tooltips, standalone packaging, and fork regressions are preserved.
 +No live Claude requests, plugin reload, host update, automation creation,
 +worker agents, or push were performed.
++
++
++## Sandbox SDK contract sync, 2026-12-23
++
++Imported all provider changes through
++[`63d0c6f`](https://github.com/get-bb/bb/commit/63d0c6fa7882fbbe84488a30f655aa4546f8dabd)
++(2026-12-22), "Fix Claude Code and Tasks fork checks with newer SDK and ProseMirror types (#10316)".
++Sandbox options now satisfy both `Options["sandbox"]` and `Settings["sandbox"]`;
++the sandbox builder returns that shared session contract. Runtime permissions
++are unchanged. The Tasks editor changes belong to a separate plugin.
++
++The checkout was clean at dispatched HEAD
++`aefa8dde01afb656d9c77316c10aaedecfd857c8`, with imported baseline
++`ccdc571a67a302cd0970356078cff4542526b744`. Target-pinned provider history
++contains exactly the dispatched commit; GitHub compare confirms baseline
++ancestry. Comparing all files in both exact archives confirms only the two
++provider type annotations changed, with no new upstream tests. Both changes
++were applied without replacing fork files wholesale. The upstream version
++remains `0.1.0`; revision increases once from 24 to
++`0.1.0-telemetry.25+upstream.63d0c6f`. The full imported baseline is
++`63d0c6fa7882fbbe84488a30f655aa4546f8dabd`; its 104 provider files have generator
++`digest()` SHA-256
++`6e70d95fad9d50061db743309d69fece8cd2a20d2ec10a326aca34ea63482604`.
++
++No new host API, Plugin SDK, wire protocol, Claude CLI minimum or runtime
++dependency is required. Agent SDK 0.3.337 and Plugin SDK 0.6.214 remain unchanged;
++the intersection accommodates SDK launch/live-update contract differences
++without dependency repinning. Existing host/UI and external Account Pooler
++requirements remain in effect. The unrelated Tasks/ProseMirror changes are not
++a provider dependency.
++
++Provider identity, request telemetry, cache-write lifetime breakdown, per-thread
++TTL and tooltips, standalone packaging, and all fork regressions are preserved.
++No live Claude requests, plugin reload, host update, automation creation,
++worker agents, or push were performed.
 diff --git a/VERIFICATION.md b/VERIFICATION.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..5fb7c562b9277322f2ec9a60959014dcb705be69
+index 0000000000000000000000000000000000000000..c0c2b46a2c12b92da26b7501950bc3ef29f4f8a2
 --- /dev/null
 +++ b/VERIFICATION.md
-@@ -0,0 +1,1129 @@
+@@ -0,0 +1,1157 @@
 +# Verification
 +
 +Verified locally on 2026-11-01 with BB 0.48.1 and Plugin SDK 0.6.104.
@@ -2684,6 +2719,34 @@ index 0000000000000000000000000000000000000000..5fb7c562b9277322f2ec9a60959014dc
 +plugin reload, host update, automation creation, worker agents, or push occurred.
 +The live test remained opt-in and disabled. The local integration commit uses
 +per-command disabled signing without changing persistent Git settings.
++
++
++## Sandbox SDK contract sync, 2026-12-23
++
++Integrated the complete provider change through `63d0c6fa7882fbbe84488a30f655aa4546f8dabd`
++as `0.1.0-telemetry.25+upstream.63d0c6f`. Initial checkout cleanliness, dispatched
++HEAD and imported baseline were verified before editing. Target-pinned history,
++ancestry, both exact archives and the original source checksum were checked.
++Only two type annotations changed upstream; no new provider tests were added.
++Both root lockfile versions and baseline links are synchronized.
++
++- `npm run typecheck`: passed with Agent SDK 0.3.337 and Plugin SDK 0.6.214.
++- `npm test`: 602 passed, 1 opt-in live SDK test skipped; 43 files passed,
++  1 skipped. Existing sandbox, telemetry, cache lifetime, TTL/tooltips,
++  conformance and calibration regressions remain intact.
++- `npm run build`: passed for server, frontend and host on BB 0.52.0.
++  The informational SDK mismatch warning reports pinned 0.6.214 versus build
++  host 0.6.255; no dependency repinning was performed.
++- Both comparison patches regenerated against the exact target archive;
++  generator `--check` verifies freshness, application and resulting contents.
++- Working-tree and staged `git diff --check`: passed.
++
++This is a type-only compatibility fix; no new host/SDK dependency or runtime
++permission behavior is introduced. Existing host/UI and external Account Pooler
++limitations in UPSTREAM.md remain. No live requests, browser checks, plugin
++reload, host update, automation creation, worker agents or push were performed.
++The local integration commit uses per-command disabled signing without changing
++persistent Git settings.
 diff --git a/app.tsx b/app.tsx
 index 65cea1cc21de4d0e6ef8162412c31735df1ade11..c5645e0aa927511728636c68ccbc8b9d83fc30a9 100644
 --- a/app.tsx
@@ -2706,19 +2769,19 @@ index 65cea1cc21de4d0e6ef8162412c31735df1ade11..c5645e0aa927511728636c68ccbc8b9d
  });
 diff --git a/package-lock.json b/package-lock.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..1b093d16ec0f7d00848abdf650fee14ca50159f4
+index 0000000000000000000000000000000000000000..6566f2208cbe6034ee1b40d7ef8dd6fe792c201f
 --- /dev/null
 +++ b/package-lock.json
 @@ -0,0 +1,4414 @@
 +{
 +  "name": "bb-plugin-claude-code-telemetry",
-+  "version": "0.1.0-telemetry.24+upstream.ccdc571",
++  "version": "0.1.0-telemetry.25+upstream.63d0c6f",
 +  "lockfileVersion": 3,
 +  "requires": true,
 +  "packages": {
 +    "": {
 +      "name": "bb-plugin-claude-code-telemetry",
-+      "version": "0.1.0-telemetry.24+upstream.ccdc571",
++      "version": "0.1.0-telemetry.25+upstream.63d0c6f",
 +      "license": "MIT",
 +      "dependencies": {
 +        "@anthropic-ai/claude-agent-sdk": "^0.3.337",
@@ -7125,7 +7188,7 @@ index 0000000000000000000000000000000000000000..1b093d16ec0f7d00848abdf650fee14c
 +  }
 +}
 diff --git a/package.json b/package.json
-index 5d296c135671d5ae37cab30cab93296f086bd0ed..4fa516288f21226cb7fa4a34920f0e5af8021635 100644
+index 5d296c135671d5ae37cab30cab93296f086bd0ed..ad565b96e8ccca7bd334467e6f8569ae3aef9d2c 100644
 --- a/package.json
 +++ b/package.json
 @@ -1,16 +1,17 @@
@@ -7133,7 +7196,7 @@ index 5d296c135671d5ae37cab30cab93296f086bd0ed..4fa516288f21226cb7fa4a34920f0e5a
 -  "name": "bb-plugin-provider-claude-code",
 -  "version": "0.1.0",
 +  "name": "bb-plugin-claude-code-telemetry",
-+  "version": "0.1.0-telemetry.24+upstream.ccdc571",
++  "version": "0.1.0-telemetry.25+upstream.63d0c6f",
    "private": true,
    "type": "module",
 -  "description": "Run bb threads with Claude Code.",
@@ -7618,7 +7681,7 @@ index 0000000000000000000000000000000000000000..9782f02ef9c13bb20d14c11446607909
 +    unittest.main()
 diff --git a/scripts/update-upstream-patches.py b/scripts/update-upstream-patches.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..fd1db449850081ec3e52a56c1d1f50d76dcf1ded
+index 0000000000000000000000000000000000000000..1aeedfca983e872a39514ec7df7444f61f973ab4
 --- /dev/null
 +++ b/scripts/update-upstream-patches.py
 @@ -0,0 +1,203 @@
@@ -7634,8 +7697,8 @@ index 0000000000000000000000000000000000000000..fd1db449850081ec3e52a56c1d1f50d7
 +import urllib.request
 +
 +
-+UPSTREAM_COMMIT = "ccdc571a67a302cd0970356078cff4542526b744"
-+UPSTREAM_SOURCE_SHA256 = "e4b9c70fcd38f6857bdea36cbeabf935b5f42f9d579e6cb2f725e840454c186c"
++UPSTREAM_COMMIT = "63d0c6fa7882fbbe84488a30f655aa4546f8dabd"
++UPSTREAM_SOURCE_SHA256 = "6e70d95fad9d50061db743309d69fece8cd2a20d2ec10a326aca34ea63482604"
 +ROOT = Path(__file__).resolve().parents[1]
 +GIT = ["git", "-c", "core.autocrlf=false", "-c", "core.filemode=false"]
 +
@@ -9757,7 +9820,7 @@ index 0000000000000000000000000000000000000000..2f586b11926fb45dc2fff3ebd5d4d797
 +  requestCancelled: "notifications/cancelled",
 +} as const;
 diff --git a/src/bridge/session-options.ts b/src/bridge/session-options.ts
-index da8dcbc6e28194ba241e083a22835f10fd2760ef..81d3590efec6b7134640ba555cb402d8d299fdcd 100644
+index 0734f519f50f92a074af22916e73337f5877be98..863e4c2f13fc7dfb54ed8c8ae3004c467f51fef0 100644
 --- a/src/bridge/session-options.ts
 +++ b/src/bridge/session-options.ts
 @@ -9,6 +9,7 @@ import { accessSync, constants, statSync } from "node:fs";

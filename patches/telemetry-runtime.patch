@@ -593,7 +593,7 @@ index 0000000000000000000000000000000000000000..2f586b11926fb45dc2fff3ebd5d4d797
 +  requestCancelled: "notifications/cancelled",
 +} as const;
 diff --git a/src/bridge/session-options.ts b/src/bridge/session-options.ts
-index da8dcbc6e28194ba241e083a22835f10fd2760ef..81d3590efec6b7134640ba555cb402d8d299fdcd 100644
+index 0734f519f50f92a074af22916e73337f5877be98..863e4c2f13fc7dfb54ed8c8ae3004c467f51fef0 100644
 --- a/src/bridge/session-options.ts
 +++ b/src/bridge/session-options.ts
 @@ -9,6 +9,7 @@ import { accessSync, constants, statSync } from "node:fs";

@@ -1127,3 +1127,31 @@ No live Claude requests, live slider/browser checks, Windows native checks,
 plugin reload, host update, automation creation, worker agents, or push occurred.
 The live test remained opt-in and disabled. The local integration commit uses
 per-command disabled signing without changing persistent Git settings.
+
+
+## Sandbox SDK contract sync, 2026-12-23
+
+Integrated the complete provider change through `63d0c6fa7882fbbe84488a30f655aa4546f8dabd`
+as `0.1.0-telemetry.25+upstream.63d0c6f`. Initial checkout cleanliness, dispatched
+HEAD and imported baseline were verified before editing. Target-pinned history,
+ancestry, both exact archives and the original source checksum were checked.
+Only two type annotations changed upstream; no new provider tests were added.
+Both root lockfile versions and baseline links are synchronized.
+
+- `npm run typecheck`: passed with Agent SDK 0.3.337 and Plugin SDK 0.6.214.
+- `npm test`: 602 passed, 1 opt-in live SDK test skipped; 43 files passed,
+  1 skipped. Existing sandbox, telemetry, cache lifetime, TTL/tooltips,
+  conformance and calibration regressions remain intact.
+- `npm run build`: passed for server, frontend and host on BB 0.52.0.
+  The informational SDK mismatch warning reports pinned 0.6.214 versus build
+  host 0.6.255; no dependency repinning was performed.
+- Both comparison patches regenerated against the exact target archive;
+  generator `--check` verifies freshness, application and resulting contents.
+- Working-tree and staged `git diff --check`: passed.
+
+This is a type-only compatibility fix; no new host/SDK dependency or runtime
+permission behavior is introduced. Existing host/UI and external Account Pooler
+limitations in UPSTREAM.md remain. No live requests, browser checks, plugin
+reload, host update, automation creation, worker agents or push were performed.
+The local integration commit uses per-command disabled signing without changing
+persistent Git settings.

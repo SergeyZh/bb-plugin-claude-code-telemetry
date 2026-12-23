@@ -10,8 +10,8 @@ import tempfile
 import urllib.request
 
 
-UPSTREAM_COMMIT = "ccdc571a67a302cd0970356078cff4542526b744"
-UPSTREAM_SOURCE_SHA256 = "e4b9c70fcd38f6857bdea36cbeabf935b5f42f9d579e6cb2f725e840454c186c"
+UPSTREAM_COMMIT = "63d0c6fa7882fbbe84488a30f655aa4546f8dabd"
+UPSTREAM_SOURCE_SHA256 = "6e70d95fad9d50061db743309d69fece8cd2a20d2ec10a326aca34ea63482604"
 ROOT = Path(__file__).resolve().parents[1]
 GIT = ["git", "-c", "core.autocrlf=false", "-c", "core.filemode=false"]
 
