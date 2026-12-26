@@ -1155,3 +1155,44 @@ limitations in UPSTREAM.md remain. No live requests, browser checks, plugin
 reload, host update, automation creation, worker agents or push were performed.
 The local integration commit uses per-command disabled signing without changing
 persistent Git settings.
+
+
+## Typed usage service and skill sync, 2026-12-26
+
+Adapted provider changes through `7159c572170259022409ab3dd72088110c416ef4`
+as `0.1.0-telemetry.26+upstream.7159c57`. The checkout was clean at dispatched
+HEAD `2a244c064ee3bacfeda7b1d35ec6f13ac839344f` and imported baseline matched
+`63d0c6fa7882fbbe84488a30f655aa4546f8dabd` before editing. Target-pinned history
+and ancestry, all three exact provider archives and the old source checksum
+were checked. Both root lockfile versions and baseline links are synchronized.
+
+Both integration approaches were examined. Vendoring the new package would
+also require private SDK graph APIs and matching BB runtime changes. The
+standalone V1 adaptation retains provider behavior using the installed host;
+it does not expose graph services or graph dependency lifecycle management.
+See UPSTREAM.md for the explicit compatibility mapping and graph-consumer
+limitation. The package's existing SDK pin and host floor remain 0.6.214;
+no dependency or persistent Git setting was changed.
+
+Final automated checks:
+
+- `npm run typecheck`: passed. Initial type errors in the new test fixture and
+  redundant upstream defaults were resolved with narrow dependency contracts
+  and explicit null fallbacks compatible with the pinned SDK.
+- `npm test`: 605 passed, 1 opt-in live SDK test skipped; 43 files passed,
+  1 skipped. Includes upstream's daemon native-roots regression, existing MCP
+  form and usage regressions, typed factory coverage and usage cancellation
+  on plugin disposal. All fork telemetry, cache lifetime, TTL/tooltips,
+  conformance, calibration and public-import checks passed.
+- `npm run build`: passed for server, app and host on BB 0.52.0. Informational
+  warning reports pinned SDK 0.6.214 versus build-host SDK 0.6.255. All three
+  artifact metadata files retain `claude-code-telemetry` and the new version.
+- Both comparison patches regenerated against the exact target archive;
+  generator `--check` verifies freshness, application and resulting contents.
+- Working-tree and staged `git diff --check`: passed.
+
+These are automated checks, not a live runtime compatibility certification.
+No live Claude requests, browser checks, plugin reload, host update, automation
+creation, worker agents or push occurred. Existing host/UI and external Account
+Pooler limitations remain. The local integration commit uses per-command
+unsigned commit flags, without changing persistent signing settings.

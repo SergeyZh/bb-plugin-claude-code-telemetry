@@ -2,13 +2,14 @@ import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { experimental_BbHttpError } from "./http-error-compat.js";
 import { z } from "zod";
 import {
-  usageSourceRpcContract,
-  usageListMethod,
-  usageFetchMethod,
   usageMeasurementSchema,
   usagePlanSchema,
   usageWindowKindSchema,
   type UsageMeasurement,
+  type UsageSource,
+  usageSourceRpcContract,
+  usageListMethod,
+  usageFetchMethod,
 } from "./usage-contract.js";
 
 const locatorSchema = z.tuple([z.string().min(1), z.string().min(1)]);
@@ -21,7 +22,26 @@ const windowMetadataSchema = z.object({
   model: z.string().nullable().catch(null),
 });
 
-export function registerUsageSource(bb: BbPluginApi) {
+// The standalone V1 adapter supplies the same dependencies as upstream's
+// Hosts/Providers services without requiring the host's service graph.
+export interface UsageSourceDependencies {
+  hosts: {
+    list(): Promise<readonly { id: string; name: string }[]>;
+    get(hostId: string): Promise<{ status: string }>;
+  };
+  providers: {
+    list(input: { hostId: string; capability: "usage" }): Promise<readonly { id: string; pluginId: string; displayName: string }[]>;
+    usage: BbPluginApi["sdk"]["system"]["usageLimits"];
+  };
+}
+
+export function createUsageSource({
+  hosts,
+  providers,
+}: {
+  readonly hosts: UsageSourceDependencies["hosts"];
+  readonly providers: UsageSourceDependencies["providers"];
+}): UsageSource {
   const cache = new Map<string, UsageMeasurement>();
   const pending = new Map<
     string,
@@ -32,8 +52,8 @@ export function registerUsageSource(bb: BbPluginApi) {
     refresh: boolean,
   ): Promise<UsageMeasurement> => {
     const [hostId, providerId] = locatorSchema.parse(JSON.parse(resourceId));
-    const host = await bb.sdk.hosts.get({ hostId }).catch((error: unknown) => {
-      // Older hosts do not brand HTTP errors. Retain their previous 404 mapping.
+    const host = await hosts.get(hostId).catch((error: unknown) => {
+      // Preserve the fork's unbranded 404 fallback for older hosts.
       if (
         (error instanceof experimental_BbHttpError && error.status === 404) ||
         (error instanceof Error && "status" in error && error.status === 404)
@@ -55,12 +75,12 @@ export function registerUsageSource(bb: BbPluginApi) {
       });
     if (host.status === "disconnected")
       return unavailable("Machine is disconnected.");
-    const providers = await bb.sdk.providers.list({
+    const available = await providers.list({
       hostId,
       capability: "usage",
     });
     if (
-      !providers.some(
+      !available.some(
         (provider) =>
           provider.id === providerId &&
           provider.pluginId === "claude-code-telemetry" &&
@@ -77,7 +97,7 @@ export function registerUsageSource(bb: BbPluginApi) {
       return previous;
     const promise = (async () => {
       try {
-        const result = await bb.sdk.system.usageLimits({
+        const result = await providers.usage({
           hostId,
           providerId,
           refresh,
@@ -91,6 +111,8 @@ export function registerUsageSource(bb: BbPluginApi) {
             usage.status === "ok" ? Date.now() : (previous?.observedAt ?? null),
           usage: {
             ...usage,
+            accountEmail: usage.accountEmail ?? null,
+            planLabel: usage.planLabel ?? null,
             plan: metadata.plan,
             ...(usage.status === "ok"
               ? {
@@ -128,52 +150,67 @@ export function registerUsageSource(bb: BbPluginApi) {
     pending.set(resourceId, { refresh, promise });
     return promise;
   };
-  bb.rpc.register(
-    usageSourceRpcContract,
-    {
-      async [usageListMethod]() {
-        const hosts = await bb.sdk.hosts.list();
-        const resources = (
-          await Promise.all(
-            hosts.map(async (host) => {
-              const providers = await bb.sdk.providers.list({
-                hostId: host.id,
-                capability: "usage",
+  return {
+    async listResources() {
+      const machines = await hosts.list();
+      const resources = (
+        await Promise.all(
+          machines.map(async (host) => {
+            const available = await providers.list({
+              hostId: host.id,
+              capability: "usage",
+            });
+            return available
+              .filter(
+                (provider) =>
+                  provider.pluginId === "claude-code-telemetry" &&
+                  provider.id === "claude-code-telemetry",
+              )
+              .map((provider) => {
+                const id = JSON.stringify([host.id, provider.id]);
+                return {
+                  id,
+                  accountKey: cache.get(id)?.accountKey ?? null,
+                  providerId: provider.id,
+                  label: provider.displayName,
+                  scope: {
+                    kind: "host" as const,
+                    hostId: host.id,
+                    hostName: host.name,
+                  },
+                };
               });
-              return providers
-                .filter(
-                  (provider) =>
-                    provider.pluginId === "claude-code-telemetry" &&
-                    provider.id === "claude-code-telemetry",
-                )
-                .map((provider) => {
-                  const id = JSON.stringify([host.id, provider.id]);
-                  return {
-                    id,
-                    accountKey: cache.get(id)?.accountKey ?? null,
-                    providerId: provider.id,
-                    label: provider.displayName,
-                    scope: {
-                      kind: "host" as const,
-                      hostId: host.id,
-                      hostName: host.name,
-                    },
-                  };
-                });
-            }),
-          )
-        ).flat();
-        const ids = new Set(resources.map((resource) => resource.id));
-        for (const id of cache.keys()) if (!ids.has(id)) cache.delete(id);
-        return { resources };
-      },
-      [usageFetchMethod]: ({ resourceId, refresh }) =>
-        collect(resourceId, refresh),
+          }),
+        )
+      ).flat();
+      const ids = new Set(resources.map((resource) => resource.id));
+      for (const id of cache.keys()) if (!ids.has(id)) cache.delete(id);
+      return { resources };
     },
-    {
-      experimental_discoverable: true,
-      experimental_description:
-        "Host-local usage owned by the Claude Code Telemetry provider plugin. Inventory reads metadata only. Independent of display plugins.",
+    getResource: ({ resourceId, refresh }) => collect(resourceId, refresh),
+  };
+}
+
+// Keep upstream's public RPC aliases available to existing usage consumers.
+export function registerUsageSource(bb: BbPluginApi) {
+  const lifetime = new AbortController();
+  bb.onDispose(() => lifetime.abort());
+  const source = createUsageSource({
+    hosts: {
+      list: () => bb.sdk.hosts.list(),
+      get: (hostId) => bb.sdk.hosts.get({ hostId }),
     },
-  );
+    providers: {
+      list: (input) => bb.sdk.providers.list(input),
+      usage: (input) => bb.sdk.system.usageLimits({ ...input, signal: lifetime.signal }),
+    },
+  });
+  bb.rpc.register(usageSourceRpcContract, {
+    [usageListMethod]: () => source.listResources(),
+    [usageFetchMethod]: (input) => source.getResource(input),
+  }, {
+    experimental_discoverable: true,
+    experimental_description:
+      "Host-local usage owned by the Claude Code Telemetry provider plugin. Inventory reads metadata only. Independent of display plugins.",
+  });
 }

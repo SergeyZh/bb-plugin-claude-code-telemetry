@@ -14,20 +14,20 @@ instructions to reproduce and verify them.
 
 The package version follows
 `<upstream-provider-version>-telemetry.<revision>+upstream.<short-sha>`.
-The current version is `0.1.0-telemetry.25+upstream.63d0c6f`:
+The current version is `0.1.0-telemetry.26+upstream.7159c57`:
 
 - `0.1.0` is the upstream BB provider package version, not the Claude Code CLI
   or Agent SDK version.
-- `telemetry.25` is this fork's release revision. Increment it for every release,
+- `telemetry.26` is this fork's release revision. Increment it for every release,
   including local fixes and upstream imports, even if upstream stays at `0.1.0`.
-- `upstream.63d0c6f` identifies the latest fully imported upstream baseline.
+- `upstream.7159c57` identifies the latest fully imported upstream baseline.
   Use the first seven characters of its commit SHA; keep the full SHA and
   import date below and in the comparison-patch generator.
 
 This is valid SemVer. Build metadata after `+` does not affect version ordering;
 `telemetry.<revision>` determines the order of fork releases for the same base.
 A local fix after this release would be
-`0.1.0-telemetry.26+upstream.63d0c6f`. A later upstream import would increment the
+`0.1.0-telemetry.27+upstream.7159c57`. A later upstream import would increment the
 revision again and replace the SHA with the newly imported baseline.
 
 ## Imported upstream fixes
@@ -993,3 +993,64 @@ Provider identity, request telemetry, cache-write lifetime breakdown, per-thread
 TTL and tooltips, standalone packaging, and all fork regressions are preserved.
 No live Claude requests, plugin reload, host update, automation creation,
 worker agents, or push were performed.
+
+
+## Typed usage service and skill sync, 2026-12-26
+
+Adapted both provider commits after `63d0c6f`, oldest first, through
+[`7159c57`](https://github.com/get-bb/bb/commit/7159c572170259022409ab3dd72088110c416ef4):
+
+- [`2e124c1`](https://github.com/get-bb/bb/commit/2e124c1a247f6030701690a2e3ecfffb4e3f4389)
+  (2026-12-25), "[plugin-next] Add @get-bb/plugin: plugins that provide and use typed services (#10427)":
+  separate the typed usage implementation from registration, inject its host and
+  provider dependencies, preserve usage aliases, and cancel usage collection
+  when the plugin is disposed. Include upstream's daemon native-roots regression.
+- [`7159c57`](https://github.com/get-bb/bb/commit/7159c572170259022409ab3dd72088110c416ef4)
+  (2026-12-26), "Rewrite skills around clear triggers, short entrypoints and references (#10439)":
+  import the skill's settings table and task sections, retaining standalone
+  identity, TTL/tooltips, request telemetry, cache lifetime and account notes.
+
+The initial checkout was clean at dispatched HEAD
+`2a244c064ee3bacfeda7b1d35ec6f13ac839344f` with the expected imported baseline.
+Target-pinned GitHub history and ancestry were checked. Every provider file from
+all three exact archives was compared, including the original source checksum.
+The first commit changes ten provider files; the second changes only the skill.
+Upstream remains `0.1.0`; revision increases once from 25 to
+`0.1.0-telemetry.26+upstream.7159c57`. The full target is
+`7159c572170259022409ab3dd72088110c416ef4`; its 104 provider files have generator
+`digest()` SHA-256
+`3ef2ddf9a1b39906622bc5fa62a42504ded745b6a3c8d5a49824410ffdc61f78`.
+
+### Compatibility adaptation and limits
+
+Two approaches were inspected. Direct migration/local vendoring would require
+`@get-bb/plugin` 1.0.0-rc.0, SDK 0.6.330 and #10427's matching service-graph
+runtime. npm currently serves only a placeholder `@get-bb/plugin` 0.0.0 without
+exports; the release candidate and SDK 0.6.330 return 404. The package's core
+and host entries import private SDK graph types/contracts, so copying the
+package alone cannot make it work on the installed BB 0.52.0 host.
+
+This fork deliberately adapts the provider to the public V1 API instead.
+`createUsageSource` has typed dependencies and a typed implementation; its
+adapter maps Hosts.get(id), Providers.usage and disposal to existing SDK calls.
+Both discoverable `provider-usage.v1.*` RPC aliases and their validated schemas
+remain unchanged. The fork's legacy unbranded 404 fallback is retained. The
+server retains V1 settings/provider registration (settings already apply live),
+the host retains `resolveNativeRoots`, and the app retains the MCP renderer and
+TTL content script. Upstream's changed test entrypoints are adapted to the V1
+harness; its existing behavioral coverage and the new host regression remain.
+No runtime code in the Claude bridge changes in either upstream commit.
+
+This imports provider behavior through the target with a V1 compatibility
+adaptation, not the new service-graph architecture. This package does not
+publish graph services or participate in graph dependency scheduling/restarts;
+consumers must continue using the existing RPC aliases. Graph-only consumers
+require a future native migration plus #10427 host support. The monorepo's
+host-wide typed services are outside this standalone package. SDK pin and host
+floor remain 0.6.214, Agent SDK remains 0.3.337, and no dependency is repinned.
+Existing host/UI and external Account Pooler limitations remain in effect.
+
+Provider identity, telemetry, cache-write lifetimes, per-thread TTL/tooltips,
+standalone packaging and fork regression tests are preserved. No live Claude
+requests, plugin reload, host update, automation creation, worker agents or
+push were performed.

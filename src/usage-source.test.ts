@@ -4,7 +4,7 @@ import {
   createFakePluginHost,
   makeHostResponse,
 } from "@get-bb/plugin-sdk/testing";
-import { registerUsageSource as plugin } from "./usage-source.js";
+import { createUsageSource, registerUsageSource as plugin } from "./usage-source.js";
 import {
   usageListMethod,
   usageFetchMethod,
@@ -104,6 +104,7 @@ it.each([
       hostId: "online",
       providerId: "claude-code-telemetry",
       refresh: false,
+      signal: expect.any(AbortSignal),
     });
     await read("online", "claude-code-telemetry");
     expect(collect).toHaveBeenCalledTimes(1);
@@ -252,4 +253,37 @@ it("coalesces concurrent reads and makes a forced refresh wait for a fresh colle
     finish?.();
     await harness.lifecycle.dispose();
   }
+});
+
+it("aborts usage collection when the standalone plugin is disposed", async () => {
+  let signal: AbortSignal | undefined;
+  const { bb, harness } = createFakePluginHost({ sdk: {
+    hosts: { get: async () => makeHostResponse({ id: "host", status: "connected" }) },
+    providers: { list: async () => [{ id: "claude-code-telemetry", pluginId: "claude-code-telemetry", displayName: "Custom" }] },
+    system: { usageLimits: async (input) => {
+      signal = input?.signal;
+      return { "claude-code-telemetry": { status: "unauthenticated" as const, accountEmail: null, planLabel: null, message: "Sign in" } };
+    } },
+  } });
+  try {
+    plugin(bb);
+    await harness.behavior.callRpc(usageFetchMethod, {
+      resourceId: JSON.stringify(["host", "claude-code-telemetry"]), refresh: false,
+    });
+    expect(signal).toBeInstanceOf(AbortSignal);
+    expect(signal!.aborted).toBe(false);
+  } finally { await harness.lifecycle.dispose(); }
+  expect(signal!.aborted).toBe(true);
+});
+
+it("exposes the typed usage implementation independently of RPC registration", async () => {
+  const list = vi.fn(async () => [makeHostResponse({ id: "host", status: "connected" })]);
+  const usage = vi.fn(async () => ({}));
+  const source = createUsageSource({
+    hosts: { list, get: async () => makeHostResponse({ id: "host", status: "connected" }) },
+    providers: { list: async () => [{ id: "claude-code-telemetry", pluginId: "claude-code-telemetry", displayName: "Custom" }], usage },
+  });
+  expect((await source.listResources()).resources).toHaveLength(1);
+  expect(usage).not.toHaveBeenCalled();
+  expect(list).toHaveBeenCalledTimes(1);
 });

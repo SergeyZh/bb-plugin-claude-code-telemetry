@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { PluginProviderOptionsContext } from "@get-bb/plugin-sdk";
 import { createFakePluginHost } from "@get-bb/plugin-sdk/testing";
+import { experimental_createHostEntryHarness } from "@get-bb/plugin-sdk/testing/host";
+import hostEntry from "./host.js";
 import claudeCodePlugin from "../server.js";
 
 function loadClaudeCodePlugin() {
@@ -43,5 +45,25 @@ describe("the Claude Code provider settings", () => {
     expect(
       providerOptions(declaration, { sandboxEnabled: false }).sandboxEnabled,
     ).toBe(false);
+  });
+});
+
+describe("the Claude Code host entry", () => {
+  it("answers the native-roots method the daemon calls by name", async () => {
+    const harness = experimental_createHostEntryHarness(hostEntry);
+    try {
+      await expect(
+        harness.experimental_call("resolveNativeRoots", {
+          providerId: "claude-code-telemetry",
+          cwd: null,
+        }),
+      ).resolves.toMatchObject({
+        skills: expect.arrayContaining([
+          expect.objectContaining({ origin: "user", shape: "skills" }),
+        ]),
+      });
+    } finally {
+      await harness.experimental_dispose();
+    }
   });
 });

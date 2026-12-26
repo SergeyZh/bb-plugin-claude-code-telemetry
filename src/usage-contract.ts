@@ -127,3 +127,9 @@ export const usageSourceRpcContract = defineRpcContract({
       "Returns actual usage for exactly one listed resource, even when refresh is false. False permits cached observations; true requests a fresh attempt. Never collects other resources as a side effect. A removed resource fails the RPC; consumers relist. Per-account authentication and collection failures are usage states. observedAt is the last successful measurement time.",
   },
 });
+
+// Typed service implementation shared by the standalone adapter and its callers.
+export interface UsageSource {
+  listResources(): Promise<z.infer<typeof usageResourceListSchema>>;
+  getResource(input: z.infer<typeof usageFetchInputSchema>): Promise<UsageMeasurement>;
+}

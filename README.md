@@ -3,7 +3,7 @@
 A standalone fork of BB's Claude Code provider, installed alongside it.
 
 - Plugin and provider ID: `claude-code-telemetry`
-- Version: `0.1.0-telemetry.25+upstream.63d0c6f` (see [versioning](UPSTREAM.md#versioning))
+- Version: `0.1.0-telemetry.26+upstream.7159c57` (see [versioning](UPSTREAM.md#versioning))
 - Picker name: **Claude Code Telemetry**
 - Original provider: `claude-code`, unchanged
 
@@ -18,8 +18,9 @@ as the built-in provider. It adds a separate picker entry and plugin settings;
 existing threads keep their provider, and the built-in provider stays available.
 
 This comparison is against the original provider at
-[`63d0c6f` (2026-12-22)](https://github.com/get-bb/bb/tree/63d0c6fa7882fbbe84488a30f655aa4546f8dabd/plugins/provider-claude-code),
-the latest upstream provider revision imported into this fork.
+[`7159c57` (2026-12-26)](https://github.com/get-bb/bb/tree/7159c572170259022409ab3dd72088110c416ef4/plugins/provider-claude-code),
+the latest upstream provider revision adapted into this fork. Its service migration
+uses the existing V1 host APIs; see [compatibility notes](UPSTREAM.md#typed-usage-service-and-skill-sync-2026-12-26).
 
 | Capability | Original provider at this revision | Claude Code Telemetry |
 | --- | --- | --- |
