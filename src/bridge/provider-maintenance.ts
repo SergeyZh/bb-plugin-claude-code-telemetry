@@ -15,15 +15,15 @@ import {
   type ProviderUsage,
   type ProviderUsageResult,
   type ProviderUsageWindow,
-  experimental_clampPercent as clampPercent,
-  experimental_compareVersions as compareVersions,
-  experimental_downloadedInstallerCommand as downloadedInstallerCommand,
-  experimental_formatCommand as formatCommand,
-  experimental_installationVerification as installationVerification,
-  experimental_npmCommand as npmCommand,
-  experimental_npmGlobalInstallSource as npmGlobalInstallSource,
-  experimental_versionFrom as versionFrom,
-} from "@get-bb/plugin-sdk/provider-bridge";
+  clampPercent,
+  compareVersions,
+  downloadedInstallerCommand,
+  formatCommand,
+  installationVerification,
+  npmCommand,
+  npmGlobalInstallSource,
+  versionFrom,
+} from "@get-bb/plugin/provider-bridge";
 import { z } from "zod";
 import {
   probeClaudeInitialization,

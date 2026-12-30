@@ -1,4 +1,4 @@
-import type { BbPluginApi } from "@get-bb/plugin-sdk";
+import type { Client, Providers } from "@get-bb/plugin";
 import { experimental_BbHttpError } from "./http-error-compat.js";
 import { z } from "zod";
 import {
@@ -7,9 +7,6 @@ import {
   usageWindowKindSchema,
   type UsageMeasurement,
   type UsageSource,
-  usageSourceRpcContract,
-  usageListMethod,
-  usageFetchMethod,
 } from "./usage-contract.js";
 
 const locatorSchema = z.tuple([z.string().min(1), z.string().min(1)]);
@@ -22,25 +19,18 @@ const windowMetadataSchema = z.object({
   model: z.string().nullable().catch(null),
 });
 
-// The standalone V1 adapter supplies the same dependencies as upstream's
-// Hosts/Providers services without requiring the host's service graph.
-export interface UsageSourceDependencies {
-  hosts: {
-    list(): Promise<readonly { id: string; name: string }[]>;
-    get(hostId: string): Promise<{ status: string }>;
-  };
-  providers: {
-    list(input: { hostId: string; capability: "usage" }): Promise<readonly { id: string; pluginId: string; displayName: string }[]>;
-    usage: BbPluginApi["sdk"]["system"]["usageLimits"];
-  };
-}
-
 export function createUsageSource({
   hosts,
   providers,
 }: {
-  readonly hosts: UsageSourceDependencies["hosts"];
-  readonly providers: UsageSourceDependencies["providers"];
+  readonly hosts: {
+    list(): Promise<readonly { id: string; name: string }[]>;
+    get(hostId: string): Promise<{ status: string }>;
+  };
+  readonly providers: {
+    list(input: { hostId: string; capability: "usage" }): Promise<readonly { id: string; pluginId: string; displayName: string }[]>;
+    usage: Client<typeof Providers>["usage"];
+  };
 }): UsageSource {
   const cache = new Map<string, UsageMeasurement>();
   const pending = new Map<
@@ -189,28 +179,4 @@ export function createUsageSource({
     },
     getResource: ({ resourceId, refresh }) => collect(resourceId, refresh),
   };
-}
-
-// Keep upstream's public RPC aliases available to existing usage consumers.
-export function registerUsageSource(bb: BbPluginApi) {
-  const lifetime = new AbortController();
-  bb.onDispose(() => lifetime.abort());
-  const source = createUsageSource({
-    hosts: {
-      list: () => bb.sdk.hosts.list(),
-      get: (hostId) => bb.sdk.hosts.get({ hostId }),
-    },
-    providers: {
-      list: (input) => bb.sdk.providers.list(input),
-      usage: (input) => bb.sdk.system.usageLimits({ ...input, signal: lifetime.signal }),
-    },
-  });
-  bb.rpc.register(usageSourceRpcContract, {
-    [usageListMethod]: () => source.listResources(),
-    [usageFetchMethod]: (input) => source.getResource(input),
-  }, {
-    experimental_discoverable: true,
-    experimental_description:
-      "Host-local usage owned by the Claude Code Telemetry provider plugin. Inventory reads metadata only. Independent of display plugins.",
-  });
 }

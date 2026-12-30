@@ -14,20 +14,20 @@ instructions to reproduce and verify them.
 
 The package version follows
 `<upstream-provider-version>-telemetry.<revision>+upstream.<short-sha>`.
-The current version is `0.1.0-telemetry.26+upstream.7159c57`:
+The current version is `0.1.0-telemetry.27+upstream.dcb8290`:
 
 - `0.1.0` is the upstream BB provider package version, not the Claude Code CLI
   or Agent SDK version.
-- `telemetry.26` is this fork's release revision. Increment it for every release,
+- `telemetry.27` is this fork's release revision. Increment it for every release,
   including local fixes and upstream imports, even if upstream stays at `0.1.0`.
-- `upstream.7159c57` identifies the latest fully imported upstream baseline.
+- `upstream.dcb8290` identifies the latest fully imported upstream baseline.
   Use the first seven characters of its commit SHA; keep the full SHA and
   import date below and in the comparison-patch generator.
 
 This is valid SemVer. Build metadata after `+` does not affect version ordering;
 `telemetry.<revision>` determines the order of fork releases for the same base.
 A local fix after this release would be
-`0.1.0-telemetry.27+upstream.7159c57`. A later upstream import would increment the
+`0.1.0-telemetry.28+upstream.dcb8290`. A later upstream import would increment the
 revision again and replace the SHA with the newly imported baseline.
 
 ## Imported upstream fixes
@@ -1054,3 +1054,92 @@ Provider identity, telemetry, cache-write lifetimes, per-thread TTL/tooltips,
 standalone packaging and fork regression tests are preserved. No live Claude
 requests, plugin reload, host update, automation creation, worker agents or
 push were performed.
+
+
+## Native plugin API, cold attachments, and MCP sign-in sync, 2026-12-30
+
+Imported all nine provider changes after `7159c57`, oldest first, through
+[`dcb8290`](https://github.com/get-bb/bb/commit/dcb82902aad58d661ef9a30e8b95ad5ef2c7c8c9):
+
+- [`bc86255`](https://github.com/get-bb/bb/commit/bc862557ef913f1545900763de0d9d9cea38cc85) (2026-12-28),
+  "[plugin-next] Move bb's plugins to the imports of @get-bb/plugin (#10526)":
+  Move bridge imports to the public plugin package and plain helper names. The native server, host and app entries now replace the previous V1-only adaptation; native roots and usage are services.
+- [`80cc97f`](https://github.com/get-bb/bb/commit/80cc97fa148783a7c9c1002bf30d38f8daf6350f) (2026-12-28),
+  "Honor prompt history on cold Claude bridge attachments (#10534)":
+  Honor providerThreadPrompted on cold attachments: explicitly unprompted IDs without a transcript use sessionId; ordinary/fork transcripts and previously prompted IDs resume. Include all upstream bridge and transcript regressions.
+- [`4bc72c4`](https://github.com/get-bb/bb/commit/4bc72c44d0f2b20f8dc0061dfa94e67558c287f3) (2026-12-29),
+  "[plugin-next] Provider Usage and Provider Retry ask plugins through their own contract (#10550)":
+  Answer the optional Provider Usage list/read hooks using its published shared schemas, retaining both discoverable provider-usage.v1.* aliases and all fork coverage, including disposal cancellation and legacy unbranded 404 errors.
+- [`cab9907`](https://github.com/get-bb/bb/commit/cab99076905bdb025b90b63735a9d5fefe89081d) (2026-12-29),
+  "[plugin-next] Put bb's UI parts in one stable import (#10561)":
+  Use the public root export for sliceUtf16Head. The two provider call sites need no new UI services.
+- [`01503c9`](https://github.com/get-bb/bb/commit/01503c907c4cdc085ffb7eb540ff26cca9e8f537) (2026-12-29),
+  "[plugin-next] Plain names in the new plugin API (#10566)":
+  Use native icon and guidedSignIn fields, export providerBridge, and migrate native-host tests. Keep the supported bb.experimental_providers manifest alias for standalone build CLI compatibility, as detailed below.
+- [`56d7f26`](https://github.com/get-bb/bb/commit/56d7f268d9f8ef0c23d4511fdf3882478ebf5810) (2026-12-29),
+  "[plugin-next] Test helpers for the new plugin API (#10567)":
+  Use the published new API testing entrypoints, including bb-only/testing helpers where upstream does; retain all fork-specific tests.
+- [`6c09085`](https://github.com/get-bb/bb/commit/6c09085568a88d82900d133e1920384bc7f335db) (2026-12-29),
+  "Let a stop end an ACP thread that is still being set up (#10602)":
+  Enable turnSetupOptions and assert stop/nothing-after-result in the canonical Claude conformance suite. The provider needs no ACP runtime changes; the published SDK 0.6.348 harness includes this rule.
+- [`5d301dc`](https://github.com/get-bb/bb/commit/5d301dc0e1fd0c85a1916e48741cb2fd59fb7f30) (2026-12-29),
+  "Show the MCP sign-in notice only when a sign-in ended (#10676)":
+  Persist previously connected MCP server names in the provider data directory; only those servers produce needs-auth warnings. Include all changed upstream sign-in regressions and the new history helper.
+- [`dcb8290`](https://github.com/get-bb/bb/commit/dcb82902aad58d661ef9a30e8b95ad5ef2c7c8c9) (2026-12-30),
+  "[plugin-next] Get bb's own functions from its services (#10706)":
+  Adopt upstream's host SDK floor >=0.6.354. This provider imports none of the newly moved Device/Navigate/ThreadsView UI functions; no such host UI implementation is vendored.
+
+The checkout was clean at dispatched HEAD
+`751da4a9350e57dca4eeda4e440da85541d82d22`, with the expected imported baseline
+`7159c572170259022409ab3dd72088110c416ef4`. GitHub history pinned to the target
+matches the nine dispatched commits; compare confirms the baseline is the merge
+base. Every provider file from all ten exact archives was compared, and each
+ordered changed-file set matches its complete commit file list. Upstream remains
+`0.1.0`; revision increases once from 26 to
+`0.1.0-telemetry.27+upstream.dcb8290`. The full imported target is
+`dcb82902aad58d661ef9a30e8b95ad5ef2c7c8c9`. Its 105 provider files have generator
+`digest()` SHA-256
+`a8bb24c45108cf55e5c484b54ecccb0a504b62560f2edb3d5179298278ac8a2f`.
+
+### SDK, packaging, and host compatibility
+
+This release completes the native service migration previously adapted to V1.
+Native services use the fork's `claude-code-telemetry` namespace. Usage hooks
+are optional, so the provider runs without Provider Usage. Existing discoverable
+RPC aliases keep older usage consumers working; injected service clients retain
+cancellation when the plugin is disposed. The app registers the MCP renderer
+through Interactions and starts the fork's TTL tooltip content effect through
+its lifecycle signal and cleanup. Provider identity, settings, per-request
+telemetry, cache-write lifetimes, per-thread TTL and tooltips are preserved.
+
+Build dependencies deliberately advance to the published `@get-bb/plugin`
+1.0.0-rc.6, `@get-bb/plugins` 1.0.0-rc.4 and Plugin SDK 0.6.348, pinned exactly
+in the manifest and lockfile. npm returns 404 for the target stack's
+`@get-bb/plugin` 1.0.0-rc.11 and SDK 0.6.354. The published packages already
+export every provider API used here, including UsageSources, plain provider
+names, test entrypoints and the new conformance rule; the complete suite and
+standalone build verify that compatibility. No private workspace dependency,
+SDK graph vendoring, `bb plugin types` repinning or signing setting change occurs.
+Agent SDK remains 0.3.337; no new Claude CLI requirement is introduced.
+
+The host floor is deliberately >=0.6.354, matching the target, rather than the
+lower published build dependency. Running requires the matching native service
+runtime from #10427 and subsequent API/contract updates. Installed BB 0.52.0
+reports host SDK 0.6.255 and cannot run this release. Building with that CLI
+works after retaining `bb.experimental_providers`: its manifest parser rejects
+`bb.providers`. The target explicitly retains the former as an alias, so this
+packaging adaptation preserves declarations on a compatible updated host.
+The host bridge export and provider declaration fields use their native names.
+Earlier helper/schema backports and their tests remain; no host runtime is
+backported. Existing external Account Pooler and host/UI requirements remain.
+
+MCP connection history is scoped to the provider plugin data directory and
+keyed by server name. A sign-in that already ended before any connection was
+observed stays quiet; an intentional sign-out may still warn, and same-named
+servers across projects share history. Failed history writes do not break a
+turn. No new wire protocol, setting or Agent SDK dependency is needed for this
+provider behavior. The ACP and Codex fixes in the shared commits remain in
+their separate providers.
+
+No live Claude requests, plugin reload, host update, automation creation,
+additional worker agents or push were performed.

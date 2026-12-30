@@ -1,62 +1,45 @@
 diff --git a/app.tsx b/app.tsx
-index 56ac2d770dfd65482499acf3e7847e5360df3e14..c5645e0aa927511728636c68ccbc8b9d83fc30a9 100644
+index 56ac2d770dfd65482499acf3e7847e5360df3e14..613214639383aeaaf3286baa292e3474ddecf06c 100644
 --- a/app.tsx
 +++ b/app.tsx
-@@ -1,18 +1,14 @@
--import { Interactions } from "@get-bb/plugin";
--import { definePlugin } from "@get-bb/plugin/app";
--import type { JsonValue } from "@get-bb/plugin/ui";
--import { z } from "zod";
+@@ -1,8 +1,9 @@
++import { mountPromptCacheTooltips } from "./src/prompt-cache-tooltips.js";
+ import { Interactions } from "@get-bb/plugin";
+ import { definePlugin } from "@get-bb/plugin/app";
+ import type { JsonValue } from "@get-bb/plugin/ui";
+ import { z } from "zod";
 -import { McpElicitationForm } from "@/components/ui/mcp-elicitation-form";
 +import { McpElicitationForm } from "./src/components/ui/mcp-elicitation-form.js";
-+import { definePluginApp } from "@get-bb/plugin-sdk/app";
-+import { mountPromptCacheTooltips } from "./src/prompt-cache-tooltips.js";
  
--const mcpElicitation = {
--  id: "mcp-elicitation",
--  input: z.custom<JsonValue>(),
--  output: z.custom<JsonValue>(),
--};
--
--export default definePlugin({
--  inject: [Interactions],
--  apply(ctx) {
--    ctx.interactions.render(mcpElicitation, { component: McpElicitationForm });
--  },
-+export default definePluginApp((app) => {
-+  app.slots.pendingInteraction({
-+    id: "mcp-elicitation",
-+    component: McpElicitationForm,
-+  });
-+  app.contentScripts.register({
-+    id: "prompt-cache-tooltips",
-+    mount: ({ signal }) => mountPromptCacheTooltips(signal),
-+  });
+ const mcpElicitation = {
+   id: "mcp-elicitation",
+@@ -13,6 +14,7 @@ const mcpElicitation = {
+ export default definePlugin({
+   inject: [Interactions],
+   apply(ctx) {
++    ctx.effect(() => mountPromptCacheTooltips(ctx.signal));
+     ctx.interactions.render(mcpElicitation, { component: McpElicitationForm });
+   },
  });
 diff --git a/server.ts b/server.ts
-index 9fe5410366080393c1753488dbdce6efe3a2d126..80ef83bd92ca0b9f4e48fbe43ef74d22929f4db7 100644
+index a6e3f1d512a8e29f064a7eb784555a8cd4b6dfa1..5b73f6dffcdbb2f9315f06a39d7c26cc0357e26f 100644
 --- a/server.ts
 +++ b/server.ts
-@@ -1,20 +1,17 @@
--import { Hosts, Providers } from "@get-bb/plugin";
--import { definePlugin } from "@get-bb/plugin/server";
+@@ -1,9 +1,10 @@
 +import { usageMetadataSchema } from "./src/request-usage.js";
-+import { registerUsageSource } from "./src/usage-source.js";
-+import type { BbPluginApi } from "@get-bb/plugin-sdk";
++import { createUsageSource } from "./src/usage-source.js";
++import { UsageSource } from "./src/usage-contract.js";
++import { UsageSources } from "@get-bb/plugins/provider-usage";
+ import { Hosts, Providers } from "@get-bb/plugin";
+ import { definePlugin } from "@get-bb/plugin/server";
+-import { UsageSources } from "@get-bb/plugins/provider-usage";
  import { CLAUDE_NATIVE_ROOTS_DECLARATION } from "./src/native-roots.js";
 -import { UsageSource } from "./src/usage-contract.js";
 -import { createUsageSource } from "./src/usage-source.js";
  
--export default definePlugin({
--  inject: [Hosts, Providers],
--  provides: [UsageSource],
--  settings: {
-+export default function plugin(bb: BbPluginApi) {
-+  registerUsageSource(bb);
-+  bb.settings.define({
-     memoryEnabled: {
-       type: "boolean",
-       label: "Claude Code memory",
+ export default definePlugin({
+   inject: [Hosts, Providers],
+@@ -16,7 +17,6 @@ export default definePlugin({
        description:
          "Allow Claude Code to read and write its native auto-memory for bb threads.",
        default: true,
@@ -64,7 +47,7 @@ index 9fe5410366080393c1753488dbdce6efe3a2d126..80ef83bd92ca0b9f4e48fbe43ef74d22
      },
      subagentsDisabled: {
        type: "boolean",
-@@ -22,14 +19,12 @@ export default definePlugin({
+@@ -24,14 +24,12 @@ export default definePlugin({
        description:
          "Hide Claude Code's native subagent tools so agents use bb for delegation. Changes restart Claude before the next turn, preserving the conversation.",
        default: false,
@@ -79,7 +62,7 @@ index 9fe5410366080393c1753488dbdce6efe3a2d126..80ef83bd92ca0b9f4e48fbe43ef74d22
      },
      disable1MContext: {
        type: "boolean",
-@@ -37,7 +32,6 @@ export default definePlugin({
+@@ -39,7 +37,6 @@ export default definePlugin({
        description:
          "Disable the 1M-token context window for Claude Code threads. Applies on the next turn.",
        default: false,
@@ -87,7 +70,7 @@ index 9fe5410366080393c1753488dbdce6efe3a2d126..80ef83bd92ca0b9f4e48fbe43ef74d22
      },
      chromeEnabled: {
        type: "boolean",
-@@ -45,7 +39,6 @@ export default definePlugin({
+@@ -47,7 +44,6 @@ export default definePlugin({
        description:
          "Start Claude Code with the Claude in Chrome browser tools. Needs the Chrome extension and a claude.ai login on the host.",
        default: false,
@@ -95,7 +78,7 @@ index 9fe5410366080393c1753488dbdce6efe3a2d126..80ef83bd92ca0b9f4e48fbe43ef74d22
      },
      artifactsEnabled: {
        type: "boolean",
-@@ -53,7 +46,6 @@ export default definePlugin({
+@@ -55,7 +51,6 @@ export default definePlugin({
        description:
          "Give Claude Code its Artifact tools to read, publish, and edit claude.ai artifacts. Claude may publish private pages to claude.ai without asking. Needs a claude.ai login on the host. Applies on the next turn.",
        default: false,
@@ -103,7 +86,7 @@ index 9fe5410366080393c1753488dbdce6efe3a2d126..80ef83bd92ca0b9f4e48fbe43ef74d22
      },
      sandboxEnabled: {
        type: "boolean",
-@@ -61,7 +53,6 @@ export default definePlugin({
+@@ -63,7 +58,6 @@ export default definePlugin({
        description:
          "Run Bash commands in Claude Code's sandbox in Accept Edits and Approve for me modes. Turn off to use Claude Code's own command approvals and sandbox settings instead.",
        default: true,
@@ -111,7 +94,7 @@ index 9fe5410366080393c1753488dbdce6efe3a2d126..80ef83bd92ca0b9f4e48fbe43ef74d22
      },
      fullAccessApprovalsEnabled: {
        type: "boolean",
-@@ -69,7 +60,6 @@ export default definePlugin({
+@@ -71,7 +65,6 @@ export default definePlugin({
        description:
          "Show Claude Code's own approval prompts in Full Access: permissions.ask rules, PreToolUse hooks that answer ask, and Claude Code's built-in safety checks. Off approves every request, so unattended threads never wait. Applies on the next turn.",
        default: false,
@@ -119,169 +102,47 @@ index 9fe5410366080393c1753488dbdce6efe3a2d126..80ef83bd92ca0b9f4e48fbe43ef74d22
      },
      commandDescriptionsEnabled: {
        type: "boolean",
-@@ -77,85 +67,82 @@ export default definePlugin({
+@@ -79,7 +72,6 @@ export default definePlugin({
        description:
          "Title Bash command rows with Claude's short description of the command instead of the command itself. Approval prompts still show the command. Takes effect from each thread's next message; existing rows keep their titles.",
        default: false,
 -      live: true,
      },
--  },
--  apply(ctx) {
--    ctx.provide(UsageSource, createUsageSource(ctx));
-+  });
- 
--    ctx.providers.register({
+   },
+   apply(ctx) {
+@@ -89,10 +81,9 @@ export default definePlugin({
+       child.on("bb--provider-usage/list", usage.listResources);
+       child.on("bb--provider-usage/read", usage.getResource);
+     });
+-
+     ctx.providers.register({
 -      id: "claude-code",
 -      displayName: "Claude Code",
--      icon: "./icons/claude-code.svg",
--      strings: {
--        signInHint: "Run `claude` on the machine to sign in.",
--        expiredHint: "Your Claude session expired. Run `claude`, then reload.",
--        installUrl: "https://claude.com/claude-code",
--        brandPrefix: "Claude ",
--        planModeCopy:
--          "Claude Code will plan without normal full-access execution.",
--        iconTint: { light: "#D97757", dark: "#D97757" },
--      },
--      ...CLAUDE_NATIVE_ROOTS_DECLARATION,
--      maintenance: { health: true, usage: true, installation: true },
--      capabilities: {
--        supportsServiceTier: true,
--        supportsNativeUserQuestion: true,
--        fork: "checkpoint",
--        supportsManualCompaction: true,
--        supportsThreadArchive: false,
--        supportsThreadRename: false,
--        permissionModes: ["accept-edits", "auto", "full"],
--        reasoningLevels: ["low", "medium", "high", "xhigh", "ultracode", "max"],
--      },
--      reasoningLevels: [
--        { id: "low", label: "Low" },
--        { id: "medium", label: "Medium" },
--        { id: "high", label: "High" },
--        { id: "xhigh", label: "Extra High" },
--        {
--          id: "ultracode",
--          label: "Ultracode",
--          experimental_icon: "Sparkles",
++      id: "claude-code-telemetry",
++      displayName: "Claude Code Telemetry",
+       icon: "./icons/claude-code.svg",
+       strings: {
+         signInHint: "Run `claude` on the machine to sign in.",
+@@ -105,6 +96,7 @@ export default definePlugin({
+       },
+       ...CLAUDE_NATIVE_ROOTS_DECLARATION,
+       maintenance: { health: true, usage: true, installation: true },
++      extensionKinds: { usage: { state: usageMetadataSchema } },
+       capabilities: {
+         supportsServiceTier: true,
+         supportsNativeUserQuestion: true,
+@@ -124,8 +116,7 @@ export default definePlugin({
+           id: "ultracode",
+           label: "Ultracode",
+           icon: "Sparkles",
 -          description:
 -            "Extra-high effort plus standing workflow orchestration.",
--        },
--        { id: "max", label: "Max" },
--      ],
--      serviceTiers: [
--        { id: "default", label: "Default" },
--        {
--          id: "fast",
--          label: "Fast",
--          description:
--            "Faster responses on supported Opus models at a higher cost per token.",
--        },
--      ],
--      composerActions: ["plan"],
--      completedTurnDisplay: "flat",
--      internal_DO_NOT_USE_guidedSignIn: true,
--      env: {
--        passthrough: ["BB_CLAUDE_CODE_EXECUTABLE", "CLAUDE_CODE_OAUTH_TOKEN"],
-+  bb.providers.register({
-+    id: "claude-code-telemetry",
-+    displayName: "Claude Code Telemetry",
-+    icon: "./icons/claude-code.svg",
-+    strings: {
-+      signInHint: "Run `claude` on the machine to sign in.",
-+      expiredHint: "Your Claude session expired. Run `claude`, then reload.",
-+      installUrl: "https://claude.com/claude-code",
-+      brandPrefix: "Claude ",
-+      planModeCopy:
-+        "Claude Code will plan without normal full-access execution.",
-+      iconTint: { light: "#D97757", dark: "#D97757" },
-+    },
-+    ...CLAUDE_NATIVE_ROOTS_DECLARATION,
-+    maintenance: { health: true, usage: true, installation: true },
-+    extensionKinds: { usage: { state: usageMetadataSchema } },
-+    capabilities: {
-+      supportsServiceTier: true,
-+      supportsNativeUserQuestion: true,
-+      fork: "checkpoint",
-+      supportsManualCompaction: true,
-+      supportsThreadArchive: false,
-+      supportsThreadRename: false,
-+      permissionModes: ["accept-edits", "auto", "full"],
-+      reasoningLevels: ["low", "medium", "high", "xhigh", "ultracode", "max"],
-+    },
-+    reasoningLevels: [
-+      { id: "low", label: "Low" },
-+      { id: "medium", label: "Medium" },
-+      { id: "high", label: "High" },
-+      { id: "xhigh", label: "Extra High" },
-+      {
-+        id: "ultracode",
-+        label: "Ultracode",
-+        experimental_icon: "Sparkles",
-+        description: "Extra-high effort plus standing workflow orchestration.",
-       },
--      models: { scope: "host" },
--      deriveProviderOptions(context) {
--        return {
--          memoryEnabled: context.settings.memoryEnabled !== false,
--          providerSubagentsEnabled: context.settings.subagentsDisabled !== true,
--          workflowsEnabled: context.settings.workflowsDisabled !== true,
--          chromeEnabled: context.settings.chromeEnabled === true,
--          disable1MContext: context.settings.disable1MContext === true,
--          artifactsEnabled: context.settings.artifactsEnabled === true,
--          sandboxEnabled: context.settings.sandboxEnabled !== false,
--          fullAccessApprovalsEnabled:
--            context.settings.fullAccessApprovalsEnabled === true,
--          commandDescriptionsEnabled:
--            context.settings.commandDescriptionsEnabled === true,
--          ...(context.promptMode === "plan"
--            ? { claudeCodePermissionMode: "plan" }
--            : {}),
--        };
-+      { id: "max", label: "Max" },
-+    ],
-+    serviceTiers: [
-+      { id: "default", label: "Default" },
-+      {
-+        id: "fast",
-+        label: "Fast",
-+        description:
-+          "Faster responses on supported Opus models at a higher cost per token.",
-       },
--    });
--  },
--});
-+    ],
-+    composerActions: ["plan"],
-+    completedTurnDisplay: "flat",
-+    // Newer BB hosts use this upstream flag; SDK 0.6.104 predates it.
-+    ...{ internal_DO_NOT_USE_guidedSignIn: true },
-+    env: {
-+      passthrough: ["BB_CLAUDE_CODE_EXECUTABLE", "CLAUDE_CODE_OAUTH_TOKEN"],
-+    },
-+    models: { scope: "host" },
-+    deriveProviderOptions(context) {
-+      return {
-+        memoryEnabled: context.settings.memoryEnabled !== false,
-+        providerSubagentsEnabled: context.settings.subagentsDisabled !== true,
-+        workflowsEnabled: context.settings.workflowsDisabled !== true,
-+        chromeEnabled: context.settings.chromeEnabled === true,
-+        disable1MContext: context.settings.disable1MContext === true,
-+        artifactsEnabled: context.settings.artifactsEnabled === true,
-+        sandboxEnabled: context.settings.sandboxEnabled !== false,
-+        fullAccessApprovalsEnabled:
-+          context.settings.fullAccessApprovalsEnabled === true,
-+        commandDescriptionsEnabled:
-+          context.settings.commandDescriptionsEnabled === true,
-+        ...(context.promptMode === "plan"
-+          ? { claudeCodePermissionMode: "plan" }
-+          : {}),
-+      };
-+    },
-+  });
-+}
++          description: "Extra-high effort plus standing workflow orchestration.",
+         },
+         { id: "max", label: "Max" },
+       ],
 diff --git a/src/bridge/bridge.ts b/src/bridge/bridge.ts
-index ebc1c656b1af9aa755bc53c04db9196e1fb8459f..95e4126205d5789cbf4daa363a45fef776569b53 100644
+index e9babe0e349582ea67690efdcbdf29fcfbf3f61d..17c9b474badf955f8bf4fb9924f0d0dbd1933dfe 100644
 --- a/src/bridge/bridge.ts
 +++ b/src/bridge/bridge.ts
 @@ -13,11 +13,9 @@ import {
@@ -300,26 +161,25 @@ index ebc1c656b1af9aa755bc53c04db9196e1fb8459f..95e4126205d5789cbf4daa363a45fef7
    decodeBridgeJsonRpcResponse,
    runBridgeRequest,
    shouldAutoDenyInteractiveRequest,
--  experimental_buildProviderCliEnv as buildProviderCliEnv,
+-  buildProviderCliEnv,
    type BridgeJsonRpcResponse,
    type BridgeToolCallRequest,
    type McpElicitation,
 -  type UnansweredInteractionCause,
-   experimental_buildMcpElicitationResult as buildMcpElicitationResult,
--  experimental_defineProviderBridge,
-   experimental_mcpElicitationResponseSchema as mcpElicitationResponseSchema,
-   experimental_normalizeMcpElicitation as normalizeMcpElicitation,
--  experimental_unansweredInteractionErrorMessage,
--  experimental_unansweredInteractionWarning,
-   PLUGIN_INTERACTION_MAX_TITLE_LENGTH,
-+  experimental_defineProviderBridge,
- } from "@get-bb/plugin-sdk/provider-bridge";
+   buildMcpElicitationResult,
+-  defineProviderBridge,
+   mcpElicitationResponseSchema,
+   normalizeMcpElicitation,
++  PLUGIN_INTERACTION_MAX_TITLE_LENGTH,
++  defineProviderBridge,
+   unansweredInteractionErrorMessage,
+   unansweredInteractionWarning,
+-  PLUGIN_INTERACTION_MAX_TITLE_LENGTH,
+ } from "@get-bb/plugin/provider-bridge";
 +import {
 +  BRIDGE_NOTIFICATION_METHODS,
 +  buildProviderCliEnv,
 +  type UnansweredInteractionCause,
-+  experimental_unansweredInteractionErrorMessage,
-+  experimental_unansweredInteractionWarning,
 +} from "./sdk-compat.js";
  import { randomUUID } from "node:crypto";
  import { join as joinPath, resolve as resolvePath } from "node:path";
@@ -333,7 +193,7 @@ index ebc1c656b1af9aa755bc53c04db9196e1fb8459f..95e4126205d5789cbf4daa363a45fef7
    type PermissionResult,
    type SDKMessage,
  } from "@anthropic-ai/claude-agent-sdk";
-@@ -481,6 +482,26 @@ function resolvePendingSessionWork(
+@@ -486,6 +487,26 @@ function resolvePendingSessionWork(
    resolvePendingInteractiveRequests(threadSession, message);
  }
  
@@ -360,7 +220,7 @@ index ebc1c656b1af9aa755bc53c04db9196e1fb8459f..95e4126205d5789cbf4daa363a45fef7
  function applyChromeSetting(
    attachment: ThreadAttachment,
    enabled: boolean | undefined,
-@@ -1149,6 +1170,7 @@ function toSessionConstructionConfig(
+@@ -1154,6 +1175,7 @@ function toSessionConstructionConfig(
        permissionScope: params.permissionScope,
        plugins: params.plugins,
        sandboxEnabled: params.sandboxEnabled,
@@ -368,7 +228,7 @@ index ebc1c656b1af9aa755bc53c04db9196e1fb8459f..95e4126205d5789cbf4daa363a45fef7
      },
    };
  }
-@@ -2305,7 +2327,7 @@ function createForwardUserQuestionRequest(
+@@ -2314,7 +2336,7 @@ function createForwardUserQuestionRequest(
      });
  }
  
@@ -377,7 +237,18 @@ index ebc1c656b1af9aa755bc53c04db9196e1fb8459f..95e4126205d5789cbf4daa363a45fef7
  
  const requestAnswerResolutionSchema = z.object({
    kind: z.literal("request_answer"),
-@@ -3010,7 +3032,7 @@ async function handleThreadFork(
+@@ -2442,7 +2464,9 @@ function createOnElicitation(threadIdRef: ThreadIdRef): OnElicitation {
+           settle(
+             outcome.cancel
+               ? { action: "cancel" }
+-              : new Error(unansweredInteractionErrorMessage(outcome.cause)),
++              : new Error(
++                  unansweredInteractionErrorMessage(outcome.cause),
++                ),
+           );
+         },
+       });
+@@ -3023,7 +3047,7 @@ async function handleThreadFork(
  }
  
  async function toClaudeSessionParams(
@@ -386,7 +257,7 @@ index ebc1c656b1af9aa755bc53c04db9196e1fb8459f..95e4126205d5789cbf4daa363a45fef7
  ): Promise<Record<string, unknown>> {
    const roots =
      configuredSkillRoots === null
-@@ -3054,6 +3076,7 @@ async function runTurnInput(
+@@ -3067,6 +3091,7 @@ async function runTurnInput(
        applyTurnEnvironment(attachment, params.config);
      }
      applyChromeSetting(attachment, params.chromeEnabled);
@@ -395,7 +266,7 @@ index ebc1c656b1af9aa755bc53c04db9196e1fb8459f..95e4126205d5789cbf4daa363a45fef7
      applyContextWindowSetting(attachment, params.disable1MContext);
      applyArtifactSetting(attachment, params.artifactsEnabled);
 diff --git a/src/bridge/commands.ts b/src/bridge/commands.ts
-index e645cc3668d9dffcb8a559c2a07206412e5da9c1..12ddc4d5b3a15e5e8ff8252f9d948d70e7b36321 100644
+index 088098cd0dbe7fda183728061af9d62d5e533e14..7873e2737ef7d880a64d6a66abc50be9fe8b612e 100644
 --- a/src/bridge/commands.ts
 +++ b/src/bridge/commands.ts
 @@ -1,12 +1,11 @@
@@ -414,7 +285,7 @@ index e645cc3668d9dffcb8a559c2a07206412e5da9c1..12ddc4d5b3a15e5e8ff8252f9d948d70
    threadResumeParamsSchema as canonicalThreadResumeParamsSchema,
 @@ -23,8 +22,18 @@ import {
    providerInstallationStatusParamsSchema,
- } from "@get-bb/plugin-sdk/provider-bridge";
+ } from "@get-bb/plugin/provider-bridge";
  import { z } from "zod";
 +import { promptCacheTtlSchema } from "../prompt-cache.js";
  import { claudePermissionModeSchema } from "../interactive-contract.js";
@@ -508,12 +379,12 @@ index e645cc3668d9dffcb8a559c2a07206412e5da9c1..12ddc4d5b3a15e5e8ff8252f9d948d70
    z.object({
      method: z.literal("turn/start"),
 diff --git a/src/bridge/contributed-mcp-servers.ts b/src/bridge/contributed-mcp-servers.ts
-index ca623a61118334ea9ceaf820bc5eee5488bcfa9f..5f10606665b0312511e880c4687772e31e435fca 100644
+index 71b3d86f35acda90d50699798e6e4c0915a0a909..5f10606665b0312511e880c4687772e31e435fca 100644
 --- a/src/bridge/contributed-mcp-servers.ts
 +++ b/src/bridge/contributed-mcp-servers.ts
 @@ -1,5 +1,5 @@
  import type { McpHttpServerConfig } from "@anthropic-ai/claude-agent-sdk";
--import type { BridgeMcpServer } from "@get-bb/plugin-sdk/provider-bridge";
+-import type { BridgeMcpServer } from "@get-bb/plugin/provider-bridge";
 +import type { BridgeMcpServer } from "./mcp-server-compat.js";
  import { BB_BRIDGE_MCP_SERVER_NAME } from "../tool-classification.js";
  
@@ -654,21 +525,8 @@ index 0000000000000000000000000000000000000000..77d8722d4410f33be657c81c87c53056
 +  })
 +  .passthrough();
 +export type BridgeMcpServer = z.infer<typeof bridgeMcpServerSchema>;
-diff --git a/src/bridge/provider-commands.ts b/src/bridge/provider-commands.ts
-index 1f014b194f47a97d00e0a6d59cb8efb2ea2f17ba..dc0f3311f917a00709a1adef3a73c12269abe694 100644
---- a/src/bridge/provider-commands.ts
-+++ b/src/bridge/provider-commands.ts
-@@ -1,7 +1,7 @@
- import { z } from "zod";
- import { probeClaudeInitialization } from "./initialization-probe.js";
- import { isClaudeSkillPluginName } from "./skill-plugins.js";
--import { experimental_sliceUtf16Head as sliceUtf16Head } from "@get-bb/plugin-sdk/host";
-+import { sliceUtf16Head } from "../utf16.js";
- 
- export const PROVIDER_COMMANDS_STATE_KIND = "bb/provider-commands";
- 
 diff --git a/src/bridge/provider-maintenance.ts b/src/bridge/provider-maintenance.ts
-index 8408494d92f370b79373b8e87b2643ea30c00d54..e458a9fdb714e29c076ae75fa8d517adb6a66a63 100644
+index b4f4a5c35aeb3e1ef46ed611b15ae85098f3b952..7fb9412210c455a820ba84e1b6755ff8b2daa899 100644
 --- a/src/bridge/provider-maintenance.ts
 +++ b/src/bridge/provider-maintenance.ts
 @@ -1,3 +1,9 @@
@@ -684,19 +542,19 @@ index 8408494d92f370b79373b8e87b2643ea30c00d54..e458a9fdb714e29c076ae75fa8d517ad
 @@ -10,16 +16,12 @@ import {
    type ProviderUsageResult,
    type ProviderUsageWindow,
-   experimental_clampPercent as clampPercent,
--  experimental_commandOutput as commandOutput,
-   experimental_compareVersions as compareVersions,
-   experimental_downloadedInstallerCommand as downloadedInstallerCommand,
-   experimental_formatCommand as formatCommand,
-   experimental_installationVerification as installationVerification,
-   experimental_npmCommand as npmCommand,
-   experimental_npmGlobalInstallSource as npmGlobalInstallSource,
--  experimental_probeNpmGlobalPackage as probeNpmGlobalPackage,
--  experimental_readCliVersion as readCliVersion,
--  experimental_resolveExecutablePath as resolveExecutablePath,
-   experimental_versionFrom as versionFrom,
- } from "@get-bb/plugin-sdk/provider-bridge";
+   clampPercent,
+-  commandOutput,
+   compareVersions,
+   downloadedInstallerCommand,
+   formatCommand,
+   installationVerification,
+   npmCommand,
+   npmGlobalInstallSource,
+-  probeNpmGlobalPackage,
+-  readCliVersion,
+-  resolveExecutablePath,
+   versionFrom,
+ } from "@get-bb/plugin/provider-bridge";
  import { z } from "zod";
 @@ -395,7 +397,7 @@ export async function getClaudeProviderHealth(
      return isSignedIn(account)
@@ -817,7 +675,7 @@ index 0000000000000000000000000000000000000000..2f586b11926fb45dc2fff3ebd5d4d797
 +  requestCancelled: "notifications/cancelled",
 +} as const;
 diff --git a/src/bridge/session-options.ts b/src/bridge/session-options.ts
-index 0734f519f50f92a074af22916e73337f5877be98..863e4c2f13fc7dfb54ed8c8ae3004c467f51fef0 100644
+index dd9c7e8e516a857db2f5239d6db2c478436efd49..745df772179bc9f823db0ec28f12ef0169035a1f 100644
 --- a/src/bridge/session-options.ts
 +++ b/src/bridge/session-options.ts
 @@ -9,6 +9,7 @@ import { accessSync, constants, statSync } from "node:fs";
@@ -1717,7 +1575,7 @@ index 0000000000000000000000000000000000000000..947ad3cf03569593bad679178ac3b16a
 +
 +export { RadioGroup, RadioGroupItem };
 diff --git a/src/delta-translation.ts b/src/delta-translation.ts
-index 765ddeb47bf00f80df78de837584387839b26717..de32531f7fc7791bd6af91252ef2051e70f7f54b 100644
+index cef61f1ff9c05b4a4260f8732b7560113dcd7f54..b73c60c899b94935b78926ba2a5ee01bbca48212 100644
 --- a/src/delta-translation.ts
 +++ b/src/delta-translation.ts
 @@ -1,4 +1,5 @@
@@ -1853,44 +1711,6 @@ index 0000000000000000000000000000000000000000..7443bf2aa59c0b96a04045058ecf4232
 +    ),
 +  ).toBe(true);
 +});
-diff --git a/src/host.ts b/src/host.ts
-index 532b28c82555860739380819e1dc51e5366bf02f..6f5359da288d97d0d593bed0042af9c3da76bc7f 100644
---- a/src/host.ts
-+++ b/src/host.ts
-@@ -1,19 +1,20 @@
- import os from "node:os";
--import { definePlugin } from "@get-bb/plugin/host";
--import { ClaudeNativeRoots, resolveClaudeNativeRoots } from "./native-roots.js";
-+import {
-+  experimental_defineHostEntry,
-+  experimental_nativeRootsHostContract,
-+} from "@get-bb/plugin-sdk/host";
-+import { resolveClaudeNativeRoots } from "./native-roots.js";
- 
- export { experimental_providerBridge } from "./bridge/bridge.js";
- 
--export default definePlugin({
--  provides: [ClaudeNativeRoots],
--  apply(ctx) {
--    ctx.provide(ClaudeNativeRoots, {
--      resolveNativeRoots: (input) =>
--        resolveClaudeNativeRoots({
--          cwd: input.cwd,
--          homeDir: os.homedir(),
--          env: process.env,
--        }),
--    });
-+export default experimental_defineHostEntry({
-+  contract: experimental_nativeRootsHostContract,
-+  handlers: {
-+    resolveNativeRoots: (input) =>
-+      resolveClaudeNativeRoots({
-+        cwd: input.cwd,
-+        homeDir: os.homedir(),
-+        env: process.env,
-+      }),
-   },
- });
 diff --git a/src/http-error-compat.ts b/src/http-error-compat.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..ce6bb277ab4b40eea99f57d5e97df48efc3fe5e8
@@ -1938,19 +1758,6 @@ index 0000000000000000000000000000000000000000..ce6bb277ab4b40eea99f57d5e97df48e
 +}
 +
 +export { BbHttpError as experimental_BbHttpError };
-diff --git a/src/interactions.ts b/src/interactions.ts
-index 8e15a6ba93c0c57611e96435d29a85bed8f040de..4ddbde32bff98fe08810892e5bff240a29d7decb 100644
---- a/src/interactions.ts
-+++ b/src/interactions.ts
-@@ -41,7 +41,7 @@ import {
-   getClaudeFileEditPath,
-   parseClaudeBashCommand,
- } from "./tool-classification.js";
--import { experimental_sliceUtf16Head as sliceUtf16Head } from "@get-bb/plugin-sdk/host";
-+import { sliceUtf16Head } from "./utf16.js";
- 
- interface ClaudeSessionRulesArgs {
-   permissions: PendingInteractionGrantedPermissionProfile;
 diff --git a/src/lib/utils.ts b/src/lib/utils.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..5863f3f3bf0c7900d69d09d38f264e29199b29cc
@@ -2493,12 +2300,12 @@ index 0000000000000000000000000000000000000000..5a8eb1a017413a9e9f3bd80e05cdcde0
 +  return parsed.success ? parsed.data : null;
 +}
 diff --git a/src/model-list.ts b/src/model-list.ts
-index d879dbc968b9b53ca967cafabdf27a5ef1aeecdc..46bebc44bf665b0febc6f4da309dcd434f405106 100644
+index 69e2652826924dd979891f0c6d1cad020d76110d..1391f43fa417119c00f7f3bd39ef506a781cafaa 100644
 --- a/src/model-list.ts
 +++ b/src/model-list.ts
 @@ -9,6 +9,7 @@ import {
    type ModelReasoningEffort,
- } from "@get-bb/plugin-sdk/provider-bridge";
+ } from "@get-bb/plugin/provider-bridge";
  import type { ModelInfo } from "@anthropic-ai/claude-agent-sdk";
 +import { promptCacheTtlOption } from "./prompt-cache.js";
  
@@ -2513,61 +2320,50 @@ index d879dbc968b9b53ca967cafabdf27a5ef1aeecdc..46bebc44bf665b0febc6f4da309dcd43
  }
  
 diff --git a/src/native-roots.ts b/src/native-roots.ts
-index 2f09fc7f7c9f6170f7299542bc4ea627d2454b7c..953097ac60bca0dfdf0778123d78f27f6469a2fb 100644
+index 4e30d0330904a5c38aab5ee52cb6c1d1129c5dbc..f8645837413568a8d5811848e049fdbd7e4b1a76 100644
 --- a/src/native-roots.ts
 +++ b/src/native-roots.ts
-@@ -1,32 +1,19 @@
+@@ -1,5 +1,6 @@
  import path from "node:path";
--import { defineService, method } from "@get-bb/plugin";
-+import type { PluginProviderDeclaration } from "@get-bb/plugin-sdk";
+ import { defineService, method } from "@get-bb/plugin";
++import type { ProviderDeclaration } from "@get-bb/plugin/server";
  import {
-   experimental_filterResolvedNativeRoots,
--  experimental_nativeRootsResolveInputSchema,
--  experimental_nativeRootsResolveOutputSchema,
-   experimental_resolveClaudePluginRoots,
-   type ExperimentalClaudePluginRootsArgs,
-   type ExperimentalVendorPluginRoots,
- } from "@get-bb/plugin-sdk/host";
+   filterResolvedNativeRoots,
+   nativeRootsResolveInputSchema,
+@@ -8,23 +9,20 @@ import {
+   type ClaudePluginRootsArgs,
+   type VendorPluginRoots,
+ } from "@get-bb/plugin/host";
 -import type { ProviderDeclaration } from "@get-bb/plugin/server";
--
+ 
 -export const ClaudeNativeRoots = defineService(
 -  "provider-claude-code/native-roots",
 -  {
 -    resolveNativeRoots: method({
--      input: experimental_nativeRootsResolveInputSchema,
--      output: experimental_nativeRootsResolveOutputSchema,
+-      input: nativeRootsResolveInputSchema,
+-      output: nativeRootsResolveOutputSchema,
 -      alias: "resolveNativeRoots",
 -    }),
 -  },
 -  { on: "host" },
 -);
++export const ClaudeNativeRoots = defineService("claude-code-telemetry/native-roots", {
++  resolveNativeRoots: method({
++    input: nativeRootsResolveInputSchema,
++    output: nativeRootsResolveOutputSchema,
++    alias: "resolveNativeRoots",
++  }),
++}, { on: "host" });
  
  export const CLAUDE_NATIVE_ROOTS_DECLARATION: Pick<
--  ProviderDeclaration,
+   ProviderDeclaration,
 -  "nativeSkillRoots" | "nativeCommandRoots" | "resolvesNativeRoots"
-+  PluginProviderDeclaration,
-+  | "experimental_nativeSkillRoots"
-+  | "experimental_nativeCommandRoots"
-+  | "experimental_resolvesNativeRoots"
++  | "nativeSkillRoots"
++  | "nativeCommandRoots"
++  | "resolvesNativeRoots"
  > = {
--  nativeSkillRoots: {
-+  experimental_nativeSkillRoots: {
+   nativeSkillRoots: {
      project: [
-       {
-         path: ".claude/skills",
-@@ -35,10 +22,10 @@ export const CLAUDE_NATIVE_ROOTS_DECLARATION: Pick<
-       },
-     ],
-   },
--  nativeCommandRoots: {
-+  experimental_nativeCommandRoots: {
-     project: [".claude/commands"],
-   },
--  resolvesNativeRoots: true,
-+  experimental_resolvesNativeRoots: true,
- };
- 
- const CLAUDE_PLUGIN_MANIFEST_MARKER = ".claude-plugin/plugin.json";
 diff --git a/src/prompt-cache-tooltips.ts b/src/prompt-cache-tooltips.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..44f35f8690623e9900aa184db07f2aef21257def
@@ -2859,7 +2655,7 @@ index 0000000000000000000000000000000000000000..de3f7a73c3bde5938a9089c438d8060a
 +  }
 +}
 diff --git a/src/session-params.ts b/src/session-params.ts
-index 58d8fdebea0e11b3cee8a349448c04434d684660..11284f8b29661ba1ff5ae6ee211faf945bcb8a84 100644
+index a6935845b6c3fe856939d454f855094e6391bba0..b1480abe67a3efa44358ac6784bc70a80439e3f8 100644
 --- a/src/session-params.ts
 +++ b/src/session-params.ts
 @@ -1,7 +1,7 @@
@@ -2873,7 +2669,7 @@ index 58d8fdebea0e11b3cee8a349448c04434d684660..11284f8b29661ba1ff5ae6ee211faf94
    type PromptInput,
 @@ -11,6 +11,7 @@ import {
    buildShellEnvOverrides,
- } from "@get-bb/plugin-sdk/provider-bridge";
+ } from "@get-bb/plugin/provider-bridge";
  import { z } from "zod";
 +import { PROMPT_CACHE_TTL_OPTION_ID, promptCacheTtlSchema, type PromptCacheTtl } from "./prompt-cache.js";
  import {
@@ -2921,114 +2717,123 @@ index 58d8fdebea0e11b3cee8a349448c04434d684660..11284f8b29661ba1ff5ae6ee211faf94
      ...(args.options.model ? { model: args.options.model } : {}),
      ...(args.options.reasoningLevel
        ? { reasoningLevel: args.options.reasoningLevel }
+diff --git a/src/task-translation.ts b/src/task-translation.ts
+index 0287b6ce9500d87c57afb15352ab8372f6b0ea3c..f6d75b6bf6648876d9b61439be65c35e47785334 100644
+--- a/src/task-translation.ts
++++ b/src/task-translation.ts
+@@ -358,7 +358,8 @@ export function translateClaudeTaskMessage(
+     if (patch.error !== undefined) {
+       task.error = patch.error;
+     }
+-    const movedToBackground = patch.is_backgrounded === true && task.foreground;
++    const movedToBackground =
++      patch.is_backgrounded === true && task.foreground;
+     if (movedToBackground) {
+       task.foreground = false;
+     }
 diff --git a/src/usage-contract.ts b/src/usage-contract.ts
-index 5d5bf043fe8d0e668374d24e7132d9412656ad73..61d7097231a46b582a848f257e36b47127dc5925 100644
+index a5c4617bceaca8823ef566e038721fa882be255e..0b1f8591f9869c6e2c102f9a4943765b985422e6 100644
 --- a/src/usage-contract.ts
 +++ b/src/usage-contract.ts
-@@ -1,4 +1,4 @@
--import { defineService, method } from "@get-bb/plugin";
-+import { defineRpcContract } from "@get-bb/plugin-sdk";
- import { z } from "zod";
+@@ -1,29 +1,34 @@
++import { z } from "zod";
+ import { defineService, method } from "@get-bb/plugin";
+ import { UsageSources } from "@get-bb/plugins/provider-usage";
++export {
++  usageMeasurementSchema,
++  usagePlanSchema,
++  usageWindowKindSchema,
++  type UsageMeasurement,
++} from "@get-bb/plugins/provider-usage";
  
- export const usagePlanSchema = z.object({
-@@ -113,26 +113,23 @@ export const usageFetchInputSchema = z.object({
- export type UsageMeasurement = z.infer<typeof usageMeasurementSchema>;
+ const { list, read } = UsageSources.members;
++export const usageResourceListSchema = list.output;
++export const usageListInputSchema = list.input;
++export const usageFetchInputSchema = read.input;
  export const usageListMethod = "provider-usage.v1.listResources";
  export const usageFetchMethod = "provider-usage.v1.getResource";
 -export const UsageSource = defineService(
 -  "provider-claude-code/usage",
 -  {
 -    listResources: method({
--      input: usageListInputSchema,
--      output: usageResourceListSchema,
+-      input: list.input,
+-      output: list.output,
 -      description:
 -        "Cheap complete inventory of resources owned by this source. Reads local metadata only; never refreshes quota or contacts providers. IDs are stable and source-local. Resource order is display order. Shared label preserves empty groups. Resources may disappear between list and fetch.",
 -      alias: { method: usageListMethod, discoverable: true },
 -    }),
 -    getResource: method({
--      input: usageFetchInputSchema,
--      output: usageMeasurementSchema,
+-      input: read.input,
+-      output: read.output,
 -      description:
 -        "Returns actual usage for exactly one listed resource, even when refresh is false. False permits cached observations; true requests a fresh attempt. Never collects other resources as a side effect. A removed resource fails the RPC; consumers relist. Per-account authentication and collection failures are usage states. observedAt is the last successful measurement time.",
 -      alias: { method: usageFetchMethod, discoverable: true },
 -    }),
-+export const usageSourceRpcContract = defineRpcContract({
-+  [usageListMethod]: {
-+    input: usageListInputSchema,
-+    output: usageResourceListSchema,
-+    experimental_description:
-+      "Cheap complete inventory of resources owned by this source. Reads local metadata only; never refreshes quota or contacts providers. IDs are stable and source-local. Resource order is display order. Shared label preserves empty groups. Resources may disappear between list and fetch.",
-   },
+-  },
 -  {
 -    description:
 -      "Host-local usage owned by the claude-code provider plugin. Inventory reads metadata only. Independent of display plugins.",
-+  [usageFetchMethod]: {
-+    input: usageFetchInputSchema,
-+    output: usageMeasurementSchema,
-+    experimental_description:
-+      "Returns actual usage for exactly one listed resource, even when refresh is false. False permits cached observations; true requests a fresh attempt. Never collects other resources as a side effect. A removed resource fails the RPC; consumers relist. Per-account authentication and collection failures are usage states. observedAt is the last successful measurement time.",
-   },
+-  },
 -);
++export const UsageSource = defineService("claude-code-telemetry/usage", {
++  listResources: method({
++    input: list.input,
++    output: list.output,
++    description: "Cheap complete inventory of resources owned by this source. Reads local metadata only; never refreshes quota or contacts providers. IDs are stable and source-local. Resource order is display order. Shared label preserves empty groups. Resources may disappear between list and fetch.",
++    alias: { method: usageListMethod, discoverable: true },
++  }),
++  getResource: method({
++    input: read.input,
++    output: read.output,
++    description: "Returns actual usage for exactly one listed resource, even when refresh is false. False permits cached observations; true requests a fresh attempt. Never collects other resources as a side effect. A removed resource fails the RPC; consumers relist. Per-account authentication and collection failures are usage states. observedAt is the last successful measurement time.",
++    alias: { method: usageFetchMethod, discoverable: true },
++  }),
 +});
-+
-+// Typed service implementation shared by the standalone adapter and its callers.
 +export interface UsageSource {
-+  listResources(): Promise<z.infer<typeof usageResourceListSchema>>;
-+  getResource(input: z.infer<typeof usageFetchInputSchema>): Promise<UsageMeasurement>;
++  listResources(): Promise<z.infer<typeof list.output>>;
++  getResource(input: z.infer<typeof read.input>): Promise<z.infer<typeof read.output>>;
 +}
 diff --git a/src/usage-source.ts b/src/usage-source.ts
-index 39564e520c2e169429e4dca3fd530c239b0e91e7..ea6806f9ea178a0614979ef4ac62f288d9ff9001 100644
+index 4ee1b29931dfa81fda527f29053075855d5543a9..deae2edbe3e4138af62ae60047832cb0523d6b96 100644
 --- a/src/usage-source.ts
 +++ b/src/usage-source.ts
-@@ -1,5 +1,5 @@
--import type { Client, Hosts, Implementation, Providers } from "@get-bb/plugin";
+@@ -1,12 +1,13 @@
+-import type { Client, Hosts, Providers } from "@get-bb/plugin";
 -import { HttpError } from "@get-bb/plugin/server";
-+import type { BbPluginApi } from "@get-bb/plugin-sdk";
++import type { Client, Providers } from "@get-bb/plugin";
 +import { experimental_BbHttpError } from "./http-error-compat.js";
  import { z } from "zod";
  import {
    usageMeasurementSchema,
-@@ -7,6 +7,9 @@ import {
+   usagePlanSchema,
    usageWindowKindSchema,
    type UsageMeasurement,
-   type UsageSource,
-+  usageSourceRpcContract,
-+  usageListMethod,
-+  usageFetchMethod,
- } from "./usage-contract.js";
+-} from "@get-bb/plugins/provider-usage";
++  type UsageSource,
++} from "./usage-contract.js";
  
  const locatorSchema = z.tuple([z.string().min(1), z.string().min(1)]);
-@@ -19,13 +22,26 @@ const windowMetadataSchema = z.object({
-   model: z.string().nullable().catch(null),
- });
- 
-+// The standalone V1 adapter supplies the same dependencies as upstream's
-+// Hosts/Providers services without requiring the host's service graph.
-+export interface UsageSourceDependencies {
-+  hosts: {
-+    list(): Promise<readonly { id: string; name: string }[]>;
-+    get(hostId: string): Promise<{ status: string }>;
-+  };
-+  providers: {
-+    list(input: { hostId: string; capability: "usage" }): Promise<readonly { id: string; pluginId: string; displayName: string }[]>;
-+    usage: BbPluginApi["sdk"]["system"]["usageLimits"];
-+  };
-+}
-+
- export function createUsageSource({
+ const metadataSchema = z.object({
+@@ -22,9 +23,15 @@ export function createUsageSource({
    hosts,
    providers,
  }: {
 -  readonly hosts: Client<typeof Hosts>;
 -  readonly providers: Client<typeof Providers>;
--}): Implementation<typeof UsageSource> {
-+  readonly hosts: UsageSourceDependencies["hosts"];
-+  readonly providers: UsageSourceDependencies["providers"];
+-}) {
++  readonly hosts: {
++    list(): Promise<readonly { id: string; name: string }[]>;
++    get(hostId: string): Promise<{ status: string }>;
++  };
++  readonly providers: {
++    list(input: { hostId: string; capability: "usage" }): Promise<readonly { id: string; pluginId: string; displayName: string }[]>;
++    usage: Client<typeof Providers>["usage"];
++  };
 +}): UsageSource {
    const cache = new Map<string, UsageMeasurement>();
    const pending = new Map<
      string,
-@@ -37,7 +53,11 @@ export function createUsageSource({
+@@ -36,7 +43,11 @@ export function createUsageSource({
    ): Promise<UsageMeasurement> => {
      const [hostId, providerId] = locatorSchema.parse(JSON.parse(resourceId));
      const host = await hosts.get(hostId).catch((error: unknown) => {
@@ -3041,7 +2846,7 @@ index 39564e520c2e169429e4dca3fd530c239b0e91e7..ea6806f9ea178a0614979ef4ac62f288
          throw new Error("Usage resource no longer exists.");
        throw error;
      });
-@@ -63,8 +83,8 @@ export function createUsageSource({
+@@ -62,8 +73,8 @@ export function createUsageSource({
        !available.some(
          (provider) =>
            provider.id === providerId &&
@@ -3052,7 +2857,7 @@ index 39564e520c2e169429e4dca3fd530c239b0e91e7..ea6806f9ea178a0614979ef4ac62f288
        )
      )
        throw new Error("Usage resource no longer exists.");
-@@ -90,9 +110,9 @@ export function createUsageSource({
+@@ -89,9 +100,9 @@ export function createUsageSource({
            observedAt:
              usage.status === "ok" ? Date.now() : (previous?.observedAt ?? null),
            usage: {
@@ -3064,7 +2869,7 @@ index 39564e520c2e169429e4dca3fd530c239b0e91e7..ea6806f9ea178a0614979ef4ac62f288
              plan: metadata.plan,
              ...(usage.status === "ok"
                ? {
-@@ -143,8 +163,8 @@ export function createUsageSource({
+@@ -142,8 +153,8 @@ export function createUsageSource({
              return available
                .filter(
                  (provider) =>
@@ -3075,34 +2880,20 @@ index 39564e520c2e169429e4dca3fd530c239b0e91e7..ea6806f9ea178a0614979ef4ac62f288
                )
                .map((provider) => {
                  const id = JSON.stringify([host.id, provider.id]);
-@@ -170,3 +190,27 @@ export function createUsageSource({
-     getResource: ({ resourceId, refresh }) => collect(resourceId, refresh),
+@@ -166,12 +177,6 @@ export function createUsageSource({
+       for (const id of cache.keys()) if (!ids.has(id)) cache.delete(id);
+       return { resources };
+     },
+-    getResource: ({
+-      resourceId,
+-      refresh,
+-    }: {
+-      resourceId: string;
+-      refresh: boolean;
+-    }) => collect(resourceId, refresh),
++    getResource: ({ resourceId, refresh }) => collect(resourceId, refresh),
    };
  }
-+
-+// Keep upstream's public RPC aliases available to existing usage consumers.
-+export function registerUsageSource(bb: BbPluginApi) {
-+  const lifetime = new AbortController();
-+  bb.onDispose(() => lifetime.abort());
-+  const source = createUsageSource({
-+    hosts: {
-+      list: () => bb.sdk.hosts.list(),
-+      get: (hostId) => bb.sdk.hosts.get({ hostId }),
-+    },
-+    providers: {
-+      list: (input) => bb.sdk.providers.list(input),
-+      usage: (input) => bb.sdk.system.usageLimits({ ...input, signal: lifetime.signal }),
-+    },
-+  });
-+  bb.rpc.register(usageSourceRpcContract, {
-+    [usageListMethod]: () => source.listResources(),
-+    [usageFetchMethod]: (input) => source.getResource(input),
-+  }, {
-+    experimental_discoverable: true,
-+    experimental_description:
-+      "Host-local usage owned by the Claude Code Telemetry provider plugin. Inventory reads metadata only. Independent of display plugins.",
-+  });
-+}
 diff --git a/src/utf16.ts b/src/utf16.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..56aac2e932f44e52922ebbf28e37811b821d8617

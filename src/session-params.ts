@@ -9,7 +9,7 @@ import {
   type ServiceTier,
   type RuntimePermissionPolicy,
   buildShellEnvOverrides,
-} from "@get-bb/plugin-sdk/provider-bridge";
+} from "@get-bb/plugin/provider-bridge";
 import { z } from "zod";
 import { PROMPT_CACHE_TTL_OPTION_ID, promptCacheTtlSchema, type PromptCacheTtl } from "./prompt-cache.js";
 import {

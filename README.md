@@ -3,7 +3,7 @@
 A standalone fork of BB's Claude Code provider, installed alongside it.
 
 - Plugin and provider ID: `claude-code-telemetry`
-- Version: `0.1.0-telemetry.26+upstream.7159c57` (see [versioning](UPSTREAM.md#versioning))
+- Version: `0.1.0-telemetry.27+upstream.dcb8290` (see [versioning](UPSTREAM.md#versioning))
 - Picker name: **Claude Code Telemetry**
 - Original provider: `claude-code`, unchanged
 
@@ -18,9 +18,9 @@ as the built-in provider. It adds a separate picker entry and plugin settings;
 existing threads keep their provider, and the built-in provider stays available.
 
 This comparison is against the original provider at
-[`7159c57` (2026-12-26)](https://github.com/get-bb/bb/tree/7159c572170259022409ab3dd72088110c416ef4/plugins/provider-claude-code),
-the latest upstream provider revision adapted into this fork. Its service migration
-uses the existing V1 host APIs; see [compatibility notes](UPSTREAM.md#typed-usage-service-and-skill-sync-2026-12-26).
+[`dcb8290` (2026-12-30)](https://github.com/get-bb/bb/tree/dcb82902aad58d661ef9a30e8b95ad5ef2c7c8c9/plugins/provider-claude-code),
+the latest fully imported provider revision, with native service registration
+and Provider Usage hooks. See [compatibility notes](UPSTREAM.md#native-plugin-api-cold-attachments-and-mcp-sign-in-sync-2026-12-30).
 
 | Capability | Original provider at this revision | Claude Code Telemetry |
 | --- | --- | --- |
@@ -55,16 +55,22 @@ upstream copies and verifies that the resulting source files match this fork.
 
 ## Limitations and compatibility
 
-The latest import reads the update channel from Claude settings and waits for
-Claude initialization before confirming a new session or accepting input. It
-adds no host, SDK or CLI requirement. See
-[latest import notes](UPSTREAM.md#update-discovery-and-initialization-sync-2026-12-09).
+The latest import uses the native plugin service API and Provider Usage hooks,
+honors prompt history on cold attachments, and only reports MCP sign-in expiry
+for servers previously seen connected. It requires a BB host with Plugin SDK
+>=0.6.354 and the matching service runtime. The installed BB 0.52.0 / host SDK
+0.6.255 cannot run this release. Published build dependencies are pinned to
+`@get-bb/plugin` 1.0.0-rc.6, `@get-bb/plugins` 1.0.0-rc.4 and SDK 0.6.348;
+all provider APIs and regressions work with these versions. The target's exact
+rc.11 / SDK 0.6.354 packages are not yet published. The package retains
+`bb.experimental_providers`, a supported alias, for the current build CLI.
+See [latest import notes](UPSTREAM.md#native-plugin-api-cold-attachments-and-mcp-sign-in-sync-2026-12-30).
 
 Plugin-contributed HTTP MCP servers require BB's #8914
 server/runtime support, host-daemon protocol >=293, and a contributing plugin
 (such as the updated MCP gateway, requiring host SDK >=0.6.236). Older hosts
-continue without contributions. The SDK pin and package floor remain 0.6.214;
-the exact new MCP schema is backported because SDK 0.6.236 is unpublished.
+continue without contributions. The earlier exact MCP schema backport remains
+covered by regression tests; current SDK and host requirements are listed above.
 See [HTTP MCP import notes](UPSTREAM.md#http-mcp-and-session-lookup-sync-2026-12-08).
 Remote pooled Claude requests still require the matching Account Pooler #8748
 update to supply the dedicated token header.
@@ -104,8 +110,8 @@ host-worker log forwarding additionally requires daemon protocol >=273. See
   reuse. A selected or reported one-hour TTL does not prove that the entire
   conversation will be reusable for an hour.
 - **Compatibility depends on the host.** Requires BB 0.48.1 or newer with
-  Plugin SDK >=0.6.214 and a working Claude login or API access. The TTL
-  selector requires Claude Code 2.1.242 or later. Displaying imported Bash
+  Plugin SDK >=0.6.354, the native service runtime, and a working Claude login
+  or API access. The TTL selector requires Claude Code 2.1.242 or later. Displaying imported Bash
   descriptions requires BB support for SDK 0.6.117's description field; BB
   0.48.1 / SDK 0.6.104 ignores that field.
 - **New host features need the matching BB update.** Closing withdrawn approval
@@ -113,7 +119,7 @@ host-worker log forwarding additionally requires daemon protocol >=273. See
   (host-daemon protocol 269 or newer). Contributed environment variables on
   health, installation, and command-list requests require #7722 (protocol 270
   or newer). This provider still accepts requests without optional contributed environment
-  variables, but now pins SDK 0.6.214 and requires a compatible host.
+  variables, and requires the current SDK host floor above.
 - **Upstream maintenance is manual.** This is a standalone fork.
   Updating the built-in provider does not update this plugin. Fixes to BB's
   core or daemon require updating BB itself. The tested versions and live-check
@@ -261,9 +267,8 @@ fork-time task restoration boundaries, MCP reauthentication notices, retained
 context usage on resume, and MCP elicitation cards. The card uses the fork's
 `claude-code-telemetry/mcp-elicitation` namespace and preserves TTL tooltips.
 
-Plugin SDK 0.6.214 is now pinned and declared as the minimum host SDK. The
-installed BB 0.50.1 uses SDK 0.6.157 and does not satisfy this release's floor;
-building locally succeeds, but installing or running it requires a host update.
+That import used Plugin SDK 0.6.214. The current native-service release
+requires host SDK >=0.6.354; see the requirements above.
 MCP sign-in warning grouping requires #8336 and host-daemon protocol >=286.
 Keeping the context breakdown during estimates needs #8288's BB thread-view
 changes. The provider alone cannot add either host behavior. See the
@@ -271,7 +276,5 @@ changes. The provider alone cannot add either host behavior. See the
 
 The Ultracode mode button beside the reasoning slider requires BB's #9474
 host/UI changes and the `reasoningSlider` experiment, off by default. The
-provider emits the existing `experimental_icon` field with `Sparkles`; SDK
-0.6.214 accepts it, while older hosts ignore it for reasoning levels. SDK
-0.6.268 documents the new interpretation but is not a provider dependency.
+provider now emits the native `icon` field with `Sparkles`.
 No host-daemon protocol or runtime dependency change is required.

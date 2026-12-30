@@ -2,9 +2,11 @@ import { experimental_BbHttpError } from "./http-error-compat.js";
 import { expect, it, vi } from "vitest";
 import {
   createFakePluginHost,
-  makeHostResponse,
-} from "@get-bb/plugin-sdk/testing";
-import { createUsageSource, registerUsageSource as plugin } from "./usage-source.js";
+  startPlugin,
+} from "@get-bb/plugin/bb-only/testing";
+import { createUsageSource } from "./usage-source.js";
+import plugin from "../server.js";
+import { makeHostResponse } from "@get-bb/plugin/testing";
 import {
   usageListMethod,
   usageFetchMethod,
@@ -73,7 +75,7 @@ it.each([
     },
   });
   try {
-    plugin(bb);
+    await startPlugin(plugin, { bb });
     const list = async () =>
       usageResourceListSchema.parse(
         await harness.behavior.callRpc(usageListMethod, {}),
@@ -171,7 +173,7 @@ it("forwards validated provider-owned identity and normalization metadata while 
     },
   });
   try {
-    plugin(bb);
+    await startPlugin(plugin, { bb });
     const value = usageMeasurementSchema.parse(
       await harness.behavior.callRpc(usageFetchMethod, {
         resourceId: JSON.stringify(["host", "claude-code-telemetry"]),
@@ -232,7 +234,7 @@ it("coalesces concurrent reads and makes a forced refresh wait for a fresh colle
     },
   });
   try {
-    plugin(bb);
+    await startPlugin(plugin, { bb });
     const read = (refresh: boolean) =>
       harness.behavior.callRpc(usageFetchMethod, {
         resourceId: JSON.stringify(["host", "claude-code-telemetry"]),
@@ -266,7 +268,7 @@ it("aborts usage collection when the standalone plugin is disposed", async () =>
     } },
   } });
   try {
-    plugin(bb);
+    await startPlugin(plugin, { bb });
     await harness.behavior.callRpc(usageFetchMethod, {
       resourceId: JSON.stringify(["host", "claude-code-telemetry"]), refresh: false,
     });

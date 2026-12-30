@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
-import type { PluginProviderOptionsContext } from "@get-bb/plugin-sdk";
-import { createFakePluginHost } from "@get-bb/plugin-sdk/testing";
-import { experimental_createHostEntryHarness } from "@get-bb/plugin-sdk/testing/host";
-import hostEntry from "./host.js";
+import type { ProviderOptionsContext } from "@get-bb/plugin/server";
+import {
+  createFakePluginHost,
+  startPlugin,
+} from "@get-bb/plugin/bb-only/testing";
+import { fakeService, makeHostResponse } from "@get-bb/plugin/testing";
+import { UsageSources } from "@get-bb/plugins/provider-usage";
+import { startHost } from "@get-bb/plugin/testing/host";
 import claudeCodePlugin from "../server.js";
+import hostEntry from "./host.js";
 
-function loadClaudeCodePlugin() {
+async function loadClaudeCodePlugin() {
   const host = createFakePluginHost({ pluginId: "claude-code-telemetry" });
-  claudeCodePlugin(host.bb);
+  await startPlugin(claudeCodePlugin, { bb: host.bb });
   const declaration = host.harness.registrations.providerRegistrations.find(
     (entry) => entry.id === "claude-code-telemetry",
   );
@@ -18,8 +23,8 @@ function loadClaudeCodePlugin() {
 }
 
 function providerOptions(
-  declaration: ReturnType<typeof loadClaudeCodePlugin>["declaration"],
-  settings: PluginProviderOptionsContext["settings"],
+  declaration: Awaited<ReturnType<typeof loadClaudeCodePlugin>>["declaration"],
+  settings: ProviderOptionsContext["settings"],
 ) {
   const deriveProviderOptions = declaration.deriveProviderOptions;
   if (deriveProviderOptions === undefined) {
@@ -35,8 +40,8 @@ function providerOptions(
 }
 
 describe("the Claude Code provider settings", () => {
-  it("keeps the Claude Code sandbox on by default and derives an explicit opt-out", () => {
-    const { declaration, host } = loadClaudeCodePlugin();
+  it("keeps the Claude Code sandbox on by default and derives an explicit opt-out", async () => {
+    const { declaration, host } = await loadClaudeCodePlugin();
 
     expect(
       host.harness.registrations.settingsDescriptors.sandboxEnabled,
@@ -50,10 +55,10 @@ describe("the Claude Code provider settings", () => {
 
 describe("the Claude Code host entry", () => {
   it("answers the native-roots method the daemon calls by name", async () => {
-    const harness = experimental_createHostEntryHarness(hostEntry);
+    const harness = startHost(hostEntry);
     try {
       await expect(
-        harness.experimental_call("resolveNativeRoots", {
+        harness.call("resolveNativeRoots", {
           providerId: "claude-code-telemetry",
           cwd: null,
         }),
@@ -63,7 +68,49 @@ describe("the Claude Code host entry", () => {
         ]),
       });
     } finally {
-      await harness.experimental_dispose();
+      await harness.stop();
     }
   });
+});
+
+it("tells Provider Usage about its accounts when that plugin is on", async () => {
+  const usage = fakeService(UsageSources);
+  const { bb } = createFakePluginHost({
+    pluginId: "claude-code-telemetry",
+    sdk: {
+      hosts: {
+        list: async () => [
+          makeHostResponse({ id: "host", status: "connected" }),
+        ],
+        get: async () => makeHostResponse({ id: "host", status: "connected" }),
+      },
+      providers: {
+        list: async () => [
+          {
+            id: "claude-code-telemetry",
+            displayName: "Custom",
+            pluginId: "claude-code-telemetry",
+          },
+        ],
+      },
+      system: {
+        usageLimits: async () => ({
+          "claude-code-telemetry": {
+            status: "ok",
+            accountEmail: null,
+            planLabel: "Custom",
+            windows: [],
+          },
+        }),
+      },
+    },
+  });
+  await startPlugin(claudeCodePlugin, { bb, services: [usage] });
+  const [list] = usage.listeners("list");
+  const listed = await list!({});
+  expect(listed.resources).toMatchObject([{ providerId: "claude-code-telemetry" }]);
+  const [read] = usage.listeners("read");
+  await expect(
+    read!({ resourceId: listed.resources[0]!.id, refresh: false }),
+  ).resolves.toMatchObject({ usage: { status: "ok", planLabel: "Custom" } });
 });

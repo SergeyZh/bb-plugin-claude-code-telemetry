@@ -1196,3 +1196,72 @@ No live Claude requests, browser checks, plugin reload, host update, automation
 creation, worker agents or push occurred. Existing host/UI and external Account
 Pooler limitations remain. The local integration commit uses per-command
 unsigned commit flags, without changing persistent signing settings.
+
+## Native services, cold attachments, and MCP sign-in sync, 2026-12-30
+
+Imported all nine provider commits through
+`dcb82902aad58d661ef9a30e8b95ad5ef2c7c8c9` as
+`0.1.0-telemetry.27+upstream.dcb8290`. The initial checkout was clean at
+`751da4a9350e57dca4eeda4e440da85541d82d22`, with the dispatched imported
+baseline `7159c572170259022409ab3dd72088110c416ef4`. Target-pinned GitHub history
+matches the ordered dispatch list and compare confirms baseline ancestry.
+Every provider file from all ten exact archives was compared; the ordered
+changed-file sets match every commit's provider file list. The target's 105
+files have generator `digest()` SHA-256
+`a8bb24c45108cf55e5c484b54ecccb0a504b62560f2edb3d5179298278ac8a2f`.
+The target package remains `0.1.0`; the fork revision increases once from 26.
+Both root lockfile version entries match the package version.
+
+Automated verification:
+
+- `npm run typecheck`: passed. Initial failures exposed method-context types
+  unsuitable for one-argument hooks, an outdated local helper import, and
+  overbroad service dependency types for the fork's direct unit tests. The
+  usage implementation retains its narrow typed dependency contract and
+  one-argument callable interface, backed by the shared published schemas.
+- `npm test`: 610 passed, 1 opt-in live SDK test skipped; 43 files passed,
+  1 skipped. Includes all upstream cold-attachment/transcript, MCP sign-in,
+  native-root, Provider Usage hook and conformance regressions. The canonical
+  suite passes `stop/nothing-after-result` with changed turn setup options.
+  All fork telemetry, cache-write lifetime, TTL/tooltip, legacy branded and
+  unbranded 404, disposal cancellation, calibration, MCP elicitation and
+  standalone test-isolation coverage remains. The initial full run had only
+  a public-import allowlist failure (609 other tests passed); the allowlist now
+  names the new published entrypoints explicitly. No behavior test was removed
+  or disabled to pass this import.
+- `npm run build`: passed with BB 0.52.0; server, app and host bundles and
+  metadata were generated. Initial build rejected `bb.providers` in the old
+  CLI manifest parser. Retaining `bb.experimental_providers`, explicitly
+  supported by upstream as an alias, fixes standalone packaging. The build
+  prints the expected SDK mismatch: pinned 0.6.348 versus host SDK 0.6.255.
+  `bb plugin types` was not run and signing settings were not changed.
+- `python3 scripts/update-upstream-patches.py --upstream-dir
+  /tmp/claude-sync-dcb8290/dcb82902aad58d661ef9a30e8b95ad5ef2c7c8c9` and the
+  same command with `--check`: passed after all source/documentation edits.
+  Both generated patches apply to disposable exact upstream copies and
+  reproduce their expected source snapshots.
+- `git diff --check`: passed.
+
+Dependencies deliberately migrate to published `@get-bb/plugin` 1.0.0-rc.6,
+`@get-bb/plugins` 1.0.0-rc.4 and Plugin SDK 0.6.348. npm returns 404 for the
+exact target stack's plugin rc.11 and SDK 0.6.354. The published dependencies
+already contain every API this provider uses, including native services,
+UsageSources, plain provider names and the new conformance rule; full automated
+coverage and all three bundles pass with them. No private workspace dependency
+or unpublished package is required to build. Agent SDK stays at 0.3.337.
+`npm install --ignore-scripts` updated dependencies and the lockfile; it reported
+3 audit findings (1 low, 2 high). No unrelated audit fixes were applied.
+
+The declared host floor advances to >=0.6.354, exactly as upstream requires.
+Running needs the matching native service graph/runtime and API updates; the
+current BB 0.52.0 / host SDK 0.6.255 cannot run this release. Native entrypoints
+now replace the previous V1-only adaptation. Usage publishes the optional
+Provider Usage hooks and both discoverable V1 RPC aliases; app lifecycle effects
+preserve TTL tooltip cleanup and MCP rendering. Existing helper/schema backports
+and their regression tests remain. No host runtime is vendored. See the latest
+UPSTREAM.md section for external host/UI and MCP-history limitations.
+
+No live Claude request, live UI/host compatibility check, plugin reload, host
+update, automation creation, worker agent or push was performed. The live test
+remained opt-in and disabled. A successful build on the old CLI is not a claim
+that the native plugin can run on that host.
