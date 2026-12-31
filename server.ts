@@ -6,6 +6,10 @@ import { Hosts, Providers } from "@get-bb/plugin";
 import { definePlugin } from "@get-bb/plugin/server";
 import { CLAUDE_NATIVE_ROOTS_DECLARATION } from "./src/native-roots.js";
 
+// BB 0.52.1 reads the earlier field names for these provider options.
+const ultracodeIcon = { icon: "Sparkles", experimental_icon: "Sparkles" };
+const guidedSignIn = { guidedSignIn: true, internal_DO_NOT_USE_guidedSignIn: true };
+
 export default definePlugin({
   inject: [Hosts, Providers],
   optional: [UsageSources],
@@ -17,6 +21,7 @@ export default definePlugin({
       description:
         "Allow Claude Code to read and write its native auto-memory for bb threads.",
       default: true,
+      live: true,
     },
     subagentsDisabled: {
       type: "boolean",
@@ -24,12 +29,14 @@ export default definePlugin({
       description:
         "Hide Claude Code's native subagent tools so agents use bb for delegation. Changes restart Claude before the next turn, preserving the conversation.",
       default: false,
+      live: true,
     },
     workflowsDisabled: {
       type: "boolean",
       label: "Disable Workflow tool",
       description: "Hide Claude Code's native Workflow tool for bb threads.",
       default: false,
+      live: true,
     },
     disable1MContext: {
       type: "boolean",
@@ -37,6 +44,7 @@ export default definePlugin({
       description:
         "Disable the 1M-token context window for Claude Code threads. Applies on the next turn.",
       default: false,
+      live: true,
     },
     chromeEnabled: {
       type: "boolean",
@@ -44,6 +52,7 @@ export default definePlugin({
       description:
         "Start Claude Code with the Claude in Chrome browser tools. Needs the Chrome extension and a claude.ai login on the host.",
       default: false,
+      live: true,
     },
     artifactsEnabled: {
       type: "boolean",
@@ -51,6 +60,7 @@ export default definePlugin({
       description:
         "Give Claude Code its Artifact tools to read, publish, and edit claude.ai artifacts. Claude may publish private pages to claude.ai without asking. Needs a claude.ai login on the host. Applies on the next turn.",
       default: false,
+      live: true,
     },
     sandboxEnabled: {
       type: "boolean",
@@ -58,6 +68,7 @@ export default definePlugin({
       description:
         "Run Bash commands in Claude Code's sandbox in Accept Edits and Approve for me modes. Turn off to use Claude Code's own command approvals and sandbox settings instead.",
       default: true,
+      live: true,
     },
     fullAccessApprovalsEnabled: {
       type: "boolean",
@@ -65,6 +76,7 @@ export default definePlugin({
       description:
         "Show Claude Code's own approval prompts in Full Access: permissions.ask rules, PreToolUse hooks that answer ask, and Claude Code's built-in safety checks. Off approves every request, so unattended threads never wait. Applies on the next turn.",
       default: false,
+      live: true,
     },
     commandDescriptionsEnabled: {
       type: "boolean",
@@ -72,6 +84,7 @@ export default definePlugin({
       description:
         "Title Bash command rows with Claude's short description of the command instead of the command itself. Approval prompts still show the command. Takes effect from each thread's next message; existing rows keep their titles.",
       default: false,
+      live: true,
     },
   },
   apply(ctx) {
@@ -115,7 +128,7 @@ export default definePlugin({
         {
           id: "ultracode",
           label: "Ultracode",
-          icon: "Sparkles",
+          ...ultracodeIcon,
           description: "Extra-high effort plus standing workflow orchestration.",
         },
         { id: "max", label: "Max" },
@@ -131,7 +144,7 @@ export default definePlugin({
       ],
       composerActions: ["plan"],
       completedTurnDisplay: "flat",
-      guidedSignIn: true,
+      ...guidedSignIn,
       env: {
         passthrough: ["BB_CLAUDE_CODE_EXECUTABLE", "CLAUDE_CODE_OAUTH_TOKEN"],
       },

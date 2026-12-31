@@ -1265,3 +1265,22 @@ No live Claude request, live UI/host compatibility check, plugin reload, host
 update, automation creation, worker agent or push was performed. The live test
 remained opt-in and disabled. A successful build on the old CLI is not a claim
 that the native plugin can run on that host.
+
+## BB 0.52.1 compatibility, 2026-12-31
+
+Verified `0.1.0-telemetry.28+upstream.dcb8290` on BB 0.52.1 / host SDK 0.6.343.
+
+- `npm run typecheck`, `npm test` (611 passed, 1 opt-in live SDK test skipped),
+  and `npm run build` passed. The build reports the published dependency
+  SDK 0.6.348 and stamps all three artifacts with the build host SDK 0.6.343.
+  The built host bundle exports the same bridge under both names.
+- Reloaded the installed plugin from this checkout. BB reports it enabled and
+  running, with a frontend bundle and zero handler errors.
+- Live model discovery returned 18 models. All advertised the `promptCacheTtl`
+  choices `auto`, `5m`, and `1h`. The `provider-usage.v1.listResources` RPC
+  returned five resources for this provider.
+- Regenerated and checked both comparison patches against the pinned upstream
+  source. `git diff --check` passed.
+
+Live verification covered reload, bridge launch, model discovery and the usage
+inventory. It did not send a Claude prompt or exercise the browser UI.

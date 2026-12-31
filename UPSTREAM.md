@@ -14,11 +14,11 @@ instructions to reproduce and verify them.
 
 The package version follows
 `<upstream-provider-version>-telemetry.<revision>+upstream.<short-sha>`.
-The current version is `0.1.0-telemetry.27+upstream.dcb8290`:
+The current version is `0.1.0-telemetry.28+upstream.dcb8290`:
 
 - `0.1.0` is the upstream BB provider package version, not the Claude Code CLI
   or Agent SDK version.
-- `telemetry.27` is this fork's release revision. Increment it for every release,
+- `telemetry.28` is this fork's release revision. Increment it for every release,
   including local fixes and upstream imports, even if upstream stays at `0.1.0`.
 - `upstream.dcb8290` identifies the latest fully imported upstream baseline.
   Use the first seven characters of its commit SHA; keep the full SHA and
@@ -27,7 +27,7 @@ The current version is `0.1.0-telemetry.27+upstream.dcb8290`:
 This is valid SemVer. Build metadata after `+` does not affect version ordering;
 `telemetry.<revision>` determines the order of fork releases for the same base.
 A local fix after this release would be
-`0.1.0-telemetry.28+upstream.dcb8290`. A later upstream import would increment the
+`0.1.0-telemetry.29+upstream.dcb8290`. A later upstream import would increment the
 revision again and replace the SHA with the newly imported baseline.
 
 ## Imported upstream fixes
@@ -1122,14 +1122,10 @@ standalone build verify that compatibility. No private workspace dependency,
 SDK graph vendoring, `bb plugin types` repinning or signing setting change occurs.
 Agent SDK remains 0.3.337; no new Claude CLI requirement is introduced.
 
-The host floor is deliberately >=0.6.354, matching the target, rather than the
-lower published build dependency. Running requires the matching native service
-runtime from #10427 and subsequent API/contract updates. Installed BB 0.52.0
-reports host SDK 0.6.255 and cannot run this release. Building with that CLI
-works after retaining `bb.experimental_providers`: its manifest parser rejects
-`bb.providers`. The target explicitly retains the former as an alias, so this
-packaging adaptation preserves declarations on a compatible updated host.
-The host bridge export and provider declaration fields use their native names.
+The original import used the target's host SDK floor of 0.6.354, the new bridge
+export, and the renamed provider declaration fields. It built on BB 0.52.0 using
+`bb.experimental_providers`, which the upstream manifest parser also accepts.
+See the compatibility fix below for the current runtime requirements.
 Earlier helper/schema backports and their tests remain; no host runtime is
 backported. Existing external Account Pooler and host/UI requirements remain.
 
@@ -1143,3 +1139,20 @@ their separate providers.
 
 No live Claude requests, plugin reload, host update, automation creation,
 additional worker agents or push were performed.
+
+## BB 0.52.1 compatibility, 2026-12-31
+
+The [BB 0.52.1 release](https://github.com/get-bb/bb/releases/tag/desktop-v0.52.1)
+ships host SDK 0.6.343. The fork had inherited the 0.6.354 floor from #10706,
+which moved UI helpers this provider does not import. Lowering the floor alone
+allowed server registration, but model discovery failed because the 0.52.1
+launcher resolves the `experimental_providerBridge` export. The host now exports
+the same bridge under both names. The provider declaration supplies both forms of
+the guided sign-in and Ultracode icon fields, and settings retain the upstream
+`live` flag so changes can take effect without restarting the plugin.
+
+The fork now declares BB >=0.52.1 and host SDK >=0.6.343. The newer build and test
+dependencies remain in use for the bundled bridge code and test helpers. The
+usage hooks apply when the host exposes the matching Provider Usage service.
+BB 0.52.1's Provider Usage integration uses the existing V1 RPC aliases.
+The upstream baseline stays at `dcb8290`. See [verification](VERIFICATION.md#bb-0521-compatibility-2026-12-31).

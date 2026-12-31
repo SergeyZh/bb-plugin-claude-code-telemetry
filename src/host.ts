@@ -2,7 +2,11 @@ import os from "node:os";
 import { definePlugin } from "@get-bb/plugin/host";
 import { ClaudeNativeRoots, resolveClaudeNativeRoots } from "./native-roots.js";
 
-export { providerBridge } from "./bridge/bridge.js";
+// BB 0.52.1 resolves the bridge by its earlier export name.
+export {
+  providerBridge,
+  providerBridge as experimental_providerBridge,
+} from "./bridge/bridge.js";
 
 export default definePlugin({
   provides: [ClaudeNativeRoots],

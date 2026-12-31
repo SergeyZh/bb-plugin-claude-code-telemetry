@@ -1,12 +1,12 @@
 {
   "name": "bb-plugin-claude-code-telemetry",
-  "version": "0.1.0-telemetry.27+upstream.dcb8290",
+  "version": "0.1.0-telemetry.28+upstream.dcb8290",
   "private": true,
   "type": "module",
   "description": "Run Claude Code alongside the built-in provider with usage telemetry for each model request.",
   "engines": {
-    "bb": ">=0.48.1",
-    "bbPluginSdk": ">=0.6.354",
+    "bb": ">=0.52.1",
+    "bbPluginSdk": ">=0.6.343",
     "node": ">=22"
   },
   "bb": {

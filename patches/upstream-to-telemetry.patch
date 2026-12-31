@@ -53,10 +53,10 @@ index 0000000000000000000000000000000000000000..df07d00f921a4533b37128673a99248c
 +}
 diff --git a/AGENTS.md b/AGENTS.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..8d9c760a0312c08bb8f9f0cf1ad05e5f2aadf0c1
+index 0000000000000000000000000000000000000000..27417c11ebfee290703311f85e6ec98214b6a070
 --- /dev/null
 +++ b/AGENTS.md
-@@ -0,0 +1,90 @@
+@@ -0,0 +1,94 @@
 +# Claude Code Telemetry fork
 +
 +This repository is a standalone fork of the BB Claude Code provider. Preserve
@@ -117,6 +117,10 @@ index 0000000000000000000000000000000000000000..8d9c760a0312c08bb8f9f0cf1ad05e5f
 +  Do not overwrite whole fork files with upstream versions without comparing.
 +- Keep dependencies and SDK compatibility deliberate. `bb plugin types`
 +  repins dependencies; do not run it merely to silence a build warning.
++  Verify host API requirements against the supported BB release before adopting
++  an upstream SDK floor. Preserve the BB 0.52.1 bridge export and provider field
++  aliases while supporting that release. A successful build does not verify
++  bridge launch or model discovery.
 +- Set the baseline to the latest fully imported provider commit, not an
 +  arbitrary newer repository HEAD. Update `UPSTREAM_COMMIT` and
 +  `UPSTREAM_SOURCE_SHA256` in `scripts/update-upstream-patches.py`. The checksum
@@ -175,10 +179,10 @@ index 0000000000000000000000000000000000000000..2d6c97c2ceb3913ec3af0128ea6684c0
 +OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 +SOFTWARE.
 diff --git a/PLUGIN_OVERVIEW.md b/PLUGIN_OVERVIEW.md
-index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..e903484003ff841c29f6c369c873717fa12de949 100644
+index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..704daaafbedc32b4ae1c3b72ad38b858fc3f7977 100644
 --- a/PLUGIN_OVERVIEW.md
 +++ b/PLUGIN_OVERVIEW.md
-@@ -1,23 +1,117 @@
+@@ -1,23 +1,115 @@
 -Start a thread, pick Claude Code, and let it work in your repository from bb. The plugin drives the Claude Code CLI on the host machine. It streams the agent's work into the bb timeline.
 +Inspect Claude usage per observed request and choose a cache lifetime for each
 +thread. This experimental fork installs alongside BB's built-in Claude Code
@@ -246,11 +250,10 @@ index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..e903484003ff841c29f6c369c873717f
 -- Install the Claude Code CLI (`claude`) on the host machine. The plugin can run the installer for you.
 -- Sign in with `claude` on that machine. bb reads the sign-in state to show account and plan.
 -- `Claude in Chrome` needs the Chrome extension and a claude.ai login on the host.
-+BB 0.48.1 or newer with Plugin SDK >=0.6.354, the native service runtime,
-+Claude Code, and a working Claude account or API access. TTL selection requires Claude Code 2.1.242 or later.
-+Displaying imported Bash descriptions needs BB support for SDK 0.6.117's
-+description field; BB 0.48.1 / SDK 0.6.104 ignores it. Claude usage remains
-+subject to the account's plan and billing.
++BB 0.52.1 or newer with Plugin SDK >=0.6.343, the native service runtime,
++Claude Code, and a working Claude account or API access. TTL selection requires
++Claude Code 2.1.242 or later. Claude usage remains subject to the account's plan
++and billing.
 +
 +Withdrawn approval cards require a BB host with the upstream #7797 runtime,
 +daemon, server, and projection changes (host-daemon protocol 269 or newer).
@@ -258,9 +261,8 @@ index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..e903484003ff841c29f6c369c873717f
 +requests require the upstream #7722 host changes (protocol 270 or newer).
 +The provider retains earlier helper backports and their tests. Build dependencies
 +are pinned to `@get-bb/plugin` 1.0.0-rc.6, `@get-bb/plugins` 1.0.0-rc.4 and SDK
-+0.6.348; the upstream target requires host SDK >=0.6.354. The exact upstream
-+rc.11 / SDK 0.6.354 packages are not yet published. The current BB 0.52.0 host
-+uses SDK 0.6.255 and requires an update before running this release.
++0.6.348. The host bundle exports the bridge under the names used by SDK 0.6.343
++and by the newer upstream runtime.
 +
 +Image reads include the upstream #8081 provider fix: successful absolute
 +image-path reads settle once as `imageView`; failed and text-only reads remain
@@ -298,13 +300,13 @@ index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..e903484003ff841c29f6c369c873717f
 +
 +The Ultracode mode button beside the reasoning slider requires BB's #9474
 +host/UI changes and the `reasoningSlider` experiment, off by default. The
-+provider now emits the native `icon` field with `Sparkles`.
++provider emits `Sparkles` in the `icon` and `experimental_icon` fields.
 +No host-daemon protocol or runtime dependency change is required.
 +
 +
 +## Native services, cold attachments, and MCP sign-in
 +
-+Version `0.1.0-telemetry.27+upstream.dcb8290` registers native services, answers
++Version `0.1.0-telemetry.28+upstream.dcb8290` registers native services, answers
 +Provider Usage's `list`/`read` hooks and keeps both discoverable V1 RPC aliases.
 +Cold attachments preserve IDs that never received a prompt without attempting
 +to load missing history. MCP sign-in warnings require an earlier successful
@@ -314,16 +316,16 @@ index e7d3372882d115f26c262f9ab89ea6cf6c739ebd..e903484003ff841c29f6c369c873717f
 +installed CLI can build it. See the [complete import notes](UPSTREAM.md#native-plugin-api-cold-attachments-and-mcp-sign-in-sync-2026-12-30).
 diff --git a/README.md b/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..92d18796d952c01c367d83cfaff85a8b19da8b12
+index 0000000000000000000000000000000000000000..be3718f79f66d97fdbada347d21c5a1bb436b3e3
 --- /dev/null
 +++ b/README.md
-@@ -0,0 +1,280 @@
+@@ -0,0 +1,276 @@
 +# Claude Code Telemetry for BB
 +
 +A standalone fork of BB's Claude Code provider, installed alongside it.
 +
 +- Plugin and provider ID: `claude-code-telemetry`
-+- Version: `0.1.0-telemetry.27+upstream.dcb8290` (see [versioning](UPSTREAM.md#versioning))
++- Version: `0.1.0-telemetry.28+upstream.dcb8290` (see [versioning](UPSTREAM.md#versioning))
 +- Picker name: **Claude Code Telemetry**
 +- Original provider: `claude-code`, unchanged
 +
@@ -375,16 +377,14 @@ index 0000000000000000000000000000000000000000..92d18796d952c01c367d83cfaff85a8b
 +
 +## Limitations and compatibility
 +
-+The latest import uses the native plugin service API and Provider Usage hooks,
++The provider uses the native plugin service API and Provider Usage hooks,
 +honors prompt history on cold attachments, and only reports MCP sign-in expiry
-+for servers previously seen connected. It requires a BB host with Plugin SDK
-+>=0.6.354 and the matching service runtime. The installed BB 0.52.0 / host SDK
-+0.6.255 cannot run this release. Published build dependencies are pinned to
-+`@get-bb/plugin` 1.0.0-rc.6, `@get-bb/plugins` 1.0.0-rc.4 and SDK 0.6.348;
-+all provider APIs and regressions work with these versions. The target's exact
-+rc.11 / SDK 0.6.354 packages are not yet published. The package retains
-+`bb.experimental_providers`, a supported alias, for the current build CLI.
-+See [latest import notes](UPSTREAM.md#native-plugin-api-cold-attachments-and-mcp-sign-in-sync-2026-12-30).
++for servers previously seen connected. It runs on BB 0.52.1 with host SDK
++0.6.343 and declares these as minimum versions. The host bundle exports both
++bridge names, and the manifest uses `bb.experimental_providers` for the BB
++0.52.1 CLI. Build and test dependencies remain pinned to `@get-bb/plugin`
++1.0.0-rc.6, `@get-bb/plugins` 1.0.0-rc.4 and SDK 0.6.348. See the
++[compatibility notes](UPSTREAM.md#bb-0521-compatibility-2026-12-31).
 +
 +Plugin-contributed HTTP MCP servers require BB's #8914
 +server/runtime support, host-daemon protocol >=293, and a contributing plugin
@@ -429,11 +429,9 @@ index 0000000000000000000000000000000000000000..92d18796d952c01c367d83cfaff85a8b
 +  mixed lifetimes can coexist, and model or prompt-prefix changes can prevent
 +  reuse. A selected or reported one-hour TTL does not prove that the entire
 +  conversation will be reusable for an hour.
-+- **Compatibility depends on the host.** Requires BB 0.48.1 or newer with
-+  Plugin SDK >=0.6.354, the native service runtime, and a working Claude login
-+  or API access. The TTL selector requires Claude Code 2.1.242 or later. Displaying imported Bash
-+  descriptions requires BB support for SDK 0.6.117's description field; BB
-+  0.48.1 / SDK 0.6.104 ignores that field.
++- **Compatibility depends on the host.** Requires BB 0.52.1 or newer with
++  Plugin SDK >=0.6.343, the native service runtime, and a working Claude login
++  or API access. The TTL selector requires Claude Code 2.1.242 or later.
 +- **New host features need the matching BB update.** Closing withdrawn approval
 +  cards requires upstream #7797 across runtime, daemon, server, and projection
 +  (host-daemon protocol 269 or newer). Contributed environment variables on
@@ -588,7 +586,7 @@ index 0000000000000000000000000000000000000000..92d18796d952c01c367d83cfaff85a8b
 +`claude-code-telemetry/mcp-elicitation` namespace and preserves TTL tooltips.
 +
 +That import used Plugin SDK 0.6.214. The current native-service release
-+requires host SDK >=0.6.354; see the requirements above.
++requires host SDK >=0.6.343.
 +MCP sign-in warning grouping requires #8336 and host-daemon protocol >=286.
 +Keeping the context breakdown during estimates needs #8288's BB thread-view
 +changes. The provider alone cannot add either host behavior. See the
@@ -600,10 +598,10 @@ index 0000000000000000000000000000000000000000..92d18796d952c01c367d83cfaff85a8b
 +No host-daemon protocol or runtime dependency change is required.
 diff --git a/UPSTREAM.md b/UPSTREAM.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..5f36a6fc75400eb9803cc3515f8e108f8034f9ba
+index 0000000000000000000000000000000000000000..13173c93e579a6d0b006af9a81c798e50de83f8a
 --- /dev/null
 +++ b/UPSTREAM.md
-@@ -0,0 +1,1145 @@
+@@ -0,0 +1,1158 @@
 +# Upstream
 +
 +Forked from https://github.com/get-bb/bb/tree/916d684ac23d0b0de82c09cfc7553a50287d2188/plugins/provider-claude-code
@@ -620,11 +618,11 @@ index 0000000000000000000000000000000000000000..5f36a6fc75400eb9803cc3515f8e108f
 +
 +The package version follows
 +`<upstream-provider-version>-telemetry.<revision>+upstream.<short-sha>`.
-+The current version is `0.1.0-telemetry.27+upstream.dcb8290`:
++The current version is `0.1.0-telemetry.28+upstream.dcb8290`:
 +
 +- `0.1.0` is the upstream BB provider package version, not the Claude Code CLI
 +  or Agent SDK version.
-+- `telemetry.27` is this fork's release revision. Increment it for every release,
++- `telemetry.28` is this fork's release revision. Increment it for every release,
 +  including local fixes and upstream imports, even if upstream stays at `0.1.0`.
 +- `upstream.dcb8290` identifies the latest fully imported upstream baseline.
 +  Use the first seven characters of its commit SHA; keep the full SHA and
@@ -633,7 +631,7 @@ index 0000000000000000000000000000000000000000..5f36a6fc75400eb9803cc3515f8e108f
 +This is valid SemVer. Build metadata after `+` does not affect version ordering;
 +`telemetry.<revision>` determines the order of fork releases for the same base.
 +A local fix after this release would be
-+`0.1.0-telemetry.28+upstream.dcb8290`. A later upstream import would increment the
++`0.1.0-telemetry.29+upstream.dcb8290`. A later upstream import would increment the
 +revision again and replace the SHA with the newly imported baseline.
 +
 +## Imported upstream fixes
@@ -1728,14 +1726,10 @@ index 0000000000000000000000000000000000000000..5f36a6fc75400eb9803cc3515f8e108f
 +SDK graph vendoring, `bb plugin types` repinning or signing setting change occurs.
 +Agent SDK remains 0.3.337; no new Claude CLI requirement is introduced.
 +
-+The host floor is deliberately >=0.6.354, matching the target, rather than the
-+lower published build dependency. Running requires the matching native service
-+runtime from #10427 and subsequent API/contract updates. Installed BB 0.52.0
-+reports host SDK 0.6.255 and cannot run this release. Building with that CLI
-+works after retaining `bb.experimental_providers`: its manifest parser rejects
-+`bb.providers`. The target explicitly retains the former as an alias, so this
-+packaging adaptation preserves declarations on a compatible updated host.
-+The host bridge export and provider declaration fields use their native names.
++The original import used the target's host SDK floor of 0.6.354, the new bridge
++export, and the renamed provider declaration fields. It built on BB 0.52.0 using
++`bb.experimental_providers`, which the upstream manifest parser also accepts.
++See the compatibility fix below for the current runtime requirements.
 +Earlier helper/schema backports and their tests remain; no host runtime is
 +backported. Existing external Account Pooler and host/UI requirements remain.
 +
@@ -1749,12 +1743,29 @@ index 0000000000000000000000000000000000000000..5f36a6fc75400eb9803cc3515f8e108f
 +
 +No live Claude requests, plugin reload, host update, automation creation,
 +additional worker agents or push were performed.
++
++## BB 0.52.1 compatibility, 2026-12-31
++
++The [BB 0.52.1 release](https://github.com/get-bb/bb/releases/tag/desktop-v0.52.1)
++ships host SDK 0.6.343. The fork had inherited the 0.6.354 floor from #10706,
++which moved UI helpers this provider does not import. Lowering the floor alone
++allowed server registration, but model discovery failed because the 0.52.1
++launcher resolves the `experimental_providerBridge` export. The host now exports
++the same bridge under both names. The provider declaration supplies both forms of
++the guided sign-in and Ultracode icon fields, and settings retain the upstream
++`live` flag so changes can take effect without restarting the plugin.
++
++The fork now declares BB >=0.52.1 and host SDK >=0.6.343. The newer build and test
++dependencies remain in use for the bundled bridge code and test helpers. The
++usage hooks apply when the host exposes the matching Provider Usage service.
++BB 0.52.1's Provider Usage integration uses the existing V1 RPC aliases.
++The upstream baseline stays at `dcb8290`. See [verification](VERIFICATION.md#bb-0521-compatibility-2026-12-31).
 diff --git a/VERIFICATION.md b/VERIFICATION.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..224fb76b53838a781a2607e7e2edf25de14eb2fc
+index 0000000000000000000000000000000000000000..04cc314ea22dffbcd0f8d3919edef4dacd47e612
 --- /dev/null
 +++ b/VERIFICATION.md
-@@ -0,0 +1,1267 @@
+@@ -0,0 +1,1286 @@
 +# Verification
 +
 +Verified locally on 2026-11-01 with BB 0.48.1 and Plugin SDK 0.6.104.
@@ -3022,6 +3033,25 @@ index 0000000000000000000000000000000000000000..224fb76b53838a781a2607e7e2edf25d
 +update, automation creation, worker agent or push was performed. The live test
 +remained opt-in and disabled. A successful build on the old CLI is not a claim
 +that the native plugin can run on that host.
++
++## BB 0.52.1 compatibility, 2026-12-31
++
++Verified `0.1.0-telemetry.28+upstream.dcb8290` on BB 0.52.1 / host SDK 0.6.343.
++
++- `npm run typecheck`, `npm test` (611 passed, 1 opt-in live SDK test skipped),
++  and `npm run build` passed. The build reports the published dependency
++  SDK 0.6.348 and stamps all three artifacts with the build host SDK 0.6.343.
++  The built host bundle exports the same bridge under both names.
++- Reloaded the installed plugin from this checkout. BB reports it enabled and
++  running, with a frontend bundle and zero handler errors.
++- Live model discovery returned 18 models. All advertised the `promptCacheTtl`
++  choices `auto`, `5m`, and `1h`. The `provider-usage.v1.listResources` RPC
++  returned five resources for this provider.
++- Regenerated and checked both comparison patches against the pinned upstream
++  source. `git diff --check` passed.
++
++Live verification covered reload, bridge launch, model discovery and the usage
++inventory. It did not send a Claude prompt or exercise the browser UI.
 diff --git a/app.tsx b/app.tsx
 index 56ac2d770dfd65482499acf3e7847e5360df3e14..613214639383aeaaf3286baa292e3474ddecf06c 100644
 --- a/app.tsx
@@ -3047,19 +3077,19 @@ index 56ac2d770dfd65482499acf3e7847e5360df3e14..613214639383aeaaf3286baa292e3474
  });
 diff --git a/package-lock.json b/package-lock.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..e972a7f994c64603bb239982a2359c8458928f97
+index 0000000000000000000000000000000000000000..af335d2f0d639615855aecb83f3b4acecf387e60
 --- /dev/null
 +++ b/package-lock.json
 @@ -0,0 +1,4484 @@
 +{
 +  "name": "bb-plugin-claude-code-telemetry",
-+  "version": "0.1.0-telemetry.27+upstream.dcb8290",
++  "version": "0.1.0-telemetry.28+upstream.dcb8290",
 +  "lockfileVersion": 3,
 +  "requires": true,
 +  "packages": {
 +    "": {
 +      "name": "bb-plugin-claude-code-telemetry",
-+      "version": "0.1.0-telemetry.27+upstream.dcb8290",
++      "version": "0.1.0-telemetry.28+upstream.dcb8290",
 +      "license": "MIT",
 +      "dependencies": {
 +        "@anthropic-ai/claude-agent-sdk": "^0.3.337",
@@ -3097,8 +3127,8 @@ index 0000000000000000000000000000000000000000..e972a7f994c64603bb239982a2359c84
 +        "vitest": "^5.1.2"
 +      },
 +      "engines": {
-+        "bb": ">=0.48.1",
-+        "bbPluginSdk": ">=0.6.214",
++        "bb": ">=0.52.1",
++        "bbPluginSdk": ">=0.6.343",
 +        "node": ">=22"
 +      }
 +    },
@@ -7536,7 +7566,7 @@ index 0000000000000000000000000000000000000000..e972a7f994c64603bb239982a2359c84
 +  }
 +}
 diff --git a/package.json b/package.json
-index 96403c1e116a3439d05dab98ac32065c0a3b0eea..b4026199130661775dde450cde9f1fbcfd1153aa 100644
+index 96403c1e116a3439d05dab98ac32065c0a3b0eea..7aa342624a03091caea309c2d8ea828c4dc6ae55 100644
 --- a/package.json
 +++ b/package.json
 @@ -1,27 +1,28 @@
@@ -7544,7 +7574,7 @@ index 96403c1e116a3439d05dab98ac32065c0a3b0eea..b4026199130661775dde450cde9f1fbc
 -  "name": "bb-plugin-provider-claude-code",
 -  "version": "0.1.0",
 +  "name": "bb-plugin-claude-code-telemetry",
-+  "version": "0.1.0-telemetry.27+upstream.dcb8290",
++  "version": "0.1.0-telemetry.28+upstream.dcb8290",
    "private": true,
    "type": "module",
 -  "description": "Run bb threads with Claude Code.",
@@ -7552,8 +7582,8 @@ index 96403c1e116a3439d05dab98ac32065c0a3b0eea..b4026199130661775dde450cde9f1fbc
    "engines": {
 -    "bb": ">=0.0",
 -    "bbPluginSdk": ">=0.6.354"
-+    "bb": ">=0.48.1",
-+    "bbPluginSdk": ">=0.6.354",
++    "bb": ">=0.52.1",
++    "bbPluginSdk": ">=0.6.343",
 +    "node": ">=22"
    },
    "bb": {
@@ -8445,10 +8475,10 @@ index 0000000000000000000000000000000000000000..ecb3bd4df78e00537b158dd4266b0d3e
 +  return experimental_sandboxTempDir();
 +}
 diff --git a/server.ts b/server.ts
-index a6e3f1d512a8e29f064a7eb784555a8cd4b6dfa1..5b73f6dffcdbb2f9315f06a39d7c26cc0357e26f 100644
+index a6e3f1d512a8e29f064a7eb784555a8cd4b6dfa1..f5c45c5ba4804e0042aae6140c518dbbe53d5ca4 100644
 --- a/server.ts
 +++ b/server.ts
-@@ -1,9 +1,10 @@
+@@ -1,9 +1,14 @@
 +import { usageMetadataSchema } from "./src/request-usage.js";
 +import { createUsageSource } from "./src/usage-source.js";
 +import { UsageSource } from "./src/usage-contract.js";
@@ -8459,81 +8489,14 @@ index a6e3f1d512a8e29f064a7eb784555a8cd4b6dfa1..5b73f6dffcdbb2f9315f06a39d7c26cc
  import { CLAUDE_NATIVE_ROOTS_DECLARATION } from "./src/native-roots.js";
 -import { UsageSource } from "./src/usage-contract.js";
 -import { createUsageSource } from "./src/usage-source.js";
++
++// BB 0.52.1 reads the earlier field names for these provider options.
++const ultracodeIcon = { icon: "Sparkles", experimental_icon: "Sparkles" };
++const guidedSignIn = { guidedSignIn: true, internal_DO_NOT_USE_guidedSignIn: true };
  
  export default definePlugin({
    inject: [Hosts, Providers],
-@@ -16,7 +17,6 @@ export default definePlugin({
-       description:
-         "Allow Claude Code to read and write its native auto-memory for bb threads.",
-       default: true,
--      live: true,
-     },
-     subagentsDisabled: {
-       type: "boolean",
-@@ -24,14 +24,12 @@ export default definePlugin({
-       description:
-         "Hide Claude Code's native subagent tools so agents use bb for delegation. Changes restart Claude before the next turn, preserving the conversation.",
-       default: false,
--      live: true,
-     },
-     workflowsDisabled: {
-       type: "boolean",
-       label: "Disable Workflow tool",
-       description: "Hide Claude Code's native Workflow tool for bb threads.",
-       default: false,
--      live: true,
-     },
-     disable1MContext: {
-       type: "boolean",
-@@ -39,7 +37,6 @@ export default definePlugin({
-       description:
-         "Disable the 1M-token context window for Claude Code threads. Applies on the next turn.",
-       default: false,
--      live: true,
-     },
-     chromeEnabled: {
-       type: "boolean",
-@@ -47,7 +44,6 @@ export default definePlugin({
-       description:
-         "Start Claude Code with the Claude in Chrome browser tools. Needs the Chrome extension and a claude.ai login on the host.",
-       default: false,
--      live: true,
-     },
-     artifactsEnabled: {
-       type: "boolean",
-@@ -55,7 +51,6 @@ export default definePlugin({
-       description:
-         "Give Claude Code its Artifact tools to read, publish, and edit claude.ai artifacts. Claude may publish private pages to claude.ai without asking. Needs a claude.ai login on the host. Applies on the next turn.",
-       default: false,
--      live: true,
-     },
-     sandboxEnabled: {
-       type: "boolean",
-@@ -63,7 +58,6 @@ export default definePlugin({
-       description:
-         "Run Bash commands in Claude Code's sandbox in Accept Edits and Approve for me modes. Turn off to use Claude Code's own command approvals and sandbox settings instead.",
-       default: true,
--      live: true,
-     },
-     fullAccessApprovalsEnabled: {
-       type: "boolean",
-@@ -71,7 +65,6 @@ export default definePlugin({
-       description:
-         "Show Claude Code's own approval prompts in Full Access: permissions.ask rules, PreToolUse hooks that answer ask, and Claude Code's built-in safety checks. Off approves every request, so unattended threads never wait. Applies on the next turn.",
-       default: false,
--      live: true,
-     },
-     commandDescriptionsEnabled: {
-       type: "boolean",
-@@ -79,7 +72,6 @@ export default definePlugin({
-       description:
-         "Title Bash command rows with Claude's short description of the command instead of the command itself. Approval prompts still show the command. Takes effect from each thread's next message; existing rows keep their titles.",
-       default: false,
--      live: true,
-     },
-   },
-   apply(ctx) {
-@@ -89,10 +81,9 @@ export default definePlugin({
+@@ -89,10 +94,9 @@ export default definePlugin({
        child.on("bb--provider-usage/list", usage.listResources);
        child.on("bb--provider-usage/read", usage.getResource);
      });
@@ -8546,7 +8509,7 @@ index a6e3f1d512a8e29f064a7eb784555a8cd4b6dfa1..5b73f6dffcdbb2f9315f06a39d7c26cc
        icon: "./icons/claude-code.svg",
        strings: {
          signInHint: "Run `claude` on the machine to sign in.",
-@@ -105,6 +96,7 @@ export default definePlugin({
+@@ -105,6 +109,7 @@ export default definePlugin({
        },
        ...CLAUDE_NATIVE_ROOTS_DECLARATION,
        maintenance: { health: true, usage: true, installation: true },
@@ -8554,16 +8517,27 @@ index a6e3f1d512a8e29f064a7eb784555a8cd4b6dfa1..5b73f6dffcdbb2f9315f06a39d7c26cc
        capabilities: {
          supportsServiceTier: true,
          supportsNativeUserQuestion: true,
-@@ -124,8 +116,7 @@ export default definePlugin({
+@@ -123,9 +128,8 @@ export default definePlugin({
+         {
            id: "ultracode",
            label: "Ultracode",
-           icon: "Sparkles",
+-          icon: "Sparkles",
 -          description:
 -            "Extra-high effort plus standing workflow orchestration.",
++          ...ultracodeIcon,
 +          description: "Extra-high effort plus standing workflow orchestration.",
          },
          { id: "max", label: "Max" },
        ],
+@@ -140,7 +144,7 @@ export default definePlugin({
+       ],
+       composerActions: ["plan"],
+       completedTurnDisplay: "flat",
+-      guidedSignIn: true,
++      ...guidedSignIn,
+       env: {
+         passthrough: ["BB_CLAUDE_CODE_EXECUTABLE", "CLAUDE_CODE_OAUTH_TOKEN"],
+       },
 diff --git a/skills/claude-code-provider/SKILL.md b/skills/claude-code-provider/SKILL.md
 deleted file mode 100644
 index 3e8aaf9af4bc82006fcef27f75309e6ba2c3f1a4..0000000000000000000000000000000000000000
@@ -11554,6 +11528,23 @@ index 0000000000000000000000000000000000000000..bf9038b01c4092bb49fa5d41d5967ac3
 +    globalSetup: globalSetup ? [globalSetup] : [],
 +  },
 +};
+diff --git a/src/host.ts b/src/host.ts
+index 973239af4fbddaabea52c16a45107d62477ccbb9..1add1a83ff246abc81b93b76c584bceb55277a92 100644
+--- a/src/host.ts
++++ b/src/host.ts
+@@ -2,7 +2,11 @@ import os from "node:os";
+ import { definePlugin } from "@get-bb/plugin/host";
+ import { ClaudeNativeRoots, resolveClaudeNativeRoots } from "./native-roots.js";
+ 
+-export { providerBridge } from "./bridge/bridge.js";
++// BB 0.52.1 resolves the bridge by its earlier export name.
++export {
++  providerBridge,
++  providerBridge as experimental_providerBridge,
++} from "./bridge/bridge.js";
+ 
+ export default definePlugin({
+   provides: [ClaudeNativeRoots],
 diff --git a/src/http-error-compat.test.ts b/src/http-error-compat.test.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..d67ac95b4f7b5f990b2ea08058c52167a0136406
@@ -13358,11 +13349,15 @@ index 0000000000000000000000000000000000000000..de3f7a73c3bde5938a9089c438d8060a
 +  }
 +}
 diff --git a/src/server.test.ts b/src/server.test.ts
-index d2e1ac137493a97515de838721135476c10e85f9..842d9a636380240135d007f1a7f8ef89ffbd0f59 100644
+index d2e1ac137493a97515de838721135476c10e85f9..bc1671aa2dd16eeff3076d3eb7ad64b126785399 100644
 --- a/src/server.test.ts
 +++ b/src/server.test.ts
-@@ -11,10 +11,10 @@ import claudeCodePlugin from "../server.js";
- import hostEntry from "./host.js";
+@@ -8,13 +8,13 @@ import { fakeService, makeHostResponse } from "@get-bb/plugin/testing";
+ import { UsageSources } from "@get-bb/plugins/provider-usage";
+ import { startHost } from "@get-bb/plugin/testing/host";
+ import claudeCodePlugin from "../server.js";
+-import hostEntry from "./host.js";
++import hostEntry, { experimental_providerBridge, providerBridge } from "./host.js";
  
  async function loadClaudeCodePlugin() {
 -  const host = createFakePluginHost({ pluginId: "provider-claude-code" });
@@ -13374,7 +13369,16 @@ index d2e1ac137493a97515de838721135476c10e85f9..842d9a636380240135d007f1a7f8ef89
    );
    if (declaration === undefined) {
      throw new Error("expected Claude Code to be registered");
-@@ -59,7 +59,7 @@ describe("the Claude Code host entry", () => {
+@@ -54,12 +54,16 @@ describe("the Claude Code provider settings", () => {
+ });
+ 
+ describe("the Claude Code host entry", () => {
++  it("exports the same bridge under both names supported by BB hosts", () => {
++    expect(experimental_providerBridge).toBe(providerBridge);
++  });
++
+   it("answers the native-roots method the daemon calls by name", async () => {
+     const harness = startHost(hostEntry);
      try {
        await expect(
          harness.call("resolveNativeRoots", {
@@ -13383,7 +13387,7 @@ index d2e1ac137493a97515de838721135476c10e85f9..842d9a636380240135d007f1a7f8ef89
            cwd: null,
          }),
        ).resolves.toMatchObject({
-@@ -76,7 +76,7 @@ describe("the Claude Code host entry", () => {
+@@ -76,7 +80,7 @@ describe("the Claude Code host entry", () => {
  it("tells Provider Usage about its accounts when that plugin is on", async () => {
    const usage = fakeService(UsageSources);
    const { bb } = createFakePluginHost({
@@ -13392,7 +13396,7 @@ index d2e1ac137493a97515de838721135476c10e85f9..842d9a636380240135d007f1a7f8ef89
      sdk: {
        hosts: {
          list: async () => [
-@@ -87,15 +87,15 @@ it("tells Provider Usage about its accounts when that plugin is on", async () =>
+@@ -87,15 +91,15 @@ it("tells Provider Usage about its accounts when that plugin is on", async () =>
        providers: {
          list: async () => [
            {
@@ -13411,7 +13415,7 @@ index d2e1ac137493a97515de838721135476c10e85f9..842d9a636380240135d007f1a7f8ef89
              status: "ok",
              accountEmail: null,
              planLabel: "Custom",
-@@ -108,7 +108,7 @@ it("tells Provider Usage about its accounts when that plugin is on", async () =>
+@@ -108,7 +112,7 @@ it("tells Provider Usage about its accounts when that plugin is on", async () =>
    await startPlugin(claudeCodePlugin, { bb, services: [usage] });
    const [list] = usage.listeners("list");
    const listed = await list!({});

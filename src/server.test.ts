@@ -8,7 +8,7 @@ import { fakeService, makeHostResponse } from "@get-bb/plugin/testing";
 import { UsageSources } from "@get-bb/plugins/provider-usage";
 import { startHost } from "@get-bb/plugin/testing/host";
 import claudeCodePlugin from "../server.js";
-import hostEntry from "./host.js";
+import hostEntry, { experimental_providerBridge, providerBridge } from "./host.js";
 
 async function loadClaudeCodePlugin() {
   const host = createFakePluginHost({ pluginId: "claude-code-telemetry" });
@@ -54,6 +54,10 @@ describe("the Claude Code provider settings", () => {
 });
 
 describe("the Claude Code host entry", () => {
+  it("exports the same bridge under both names supported by BB hosts", () => {
+    expect(experimental_providerBridge).toBe(providerBridge);
+  });
+
   it("answers the native-roots method the daemon calls by name", async () => {
     const harness = startHost(hostEntry);
     try {

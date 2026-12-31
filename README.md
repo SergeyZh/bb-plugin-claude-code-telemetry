@@ -3,7 +3,7 @@
 A standalone fork of BB's Claude Code provider, installed alongside it.
 
 - Plugin and provider ID: `claude-code-telemetry`
-- Version: `0.1.0-telemetry.27+upstream.dcb8290` (see [versioning](UPSTREAM.md#versioning))
+- Version: `0.1.0-telemetry.28+upstream.dcb8290` (see [versioning](UPSTREAM.md#versioning))
 - Picker name: **Claude Code Telemetry**
 - Original provider: `claude-code`, unchanged
 
@@ -55,16 +55,14 @@ upstream copies and verifies that the resulting source files match this fork.
 
 ## Limitations and compatibility
 
-The latest import uses the native plugin service API and Provider Usage hooks,
+The provider uses the native plugin service API and Provider Usage hooks,
 honors prompt history on cold attachments, and only reports MCP sign-in expiry
-for servers previously seen connected. It requires a BB host with Plugin SDK
->=0.6.354 and the matching service runtime. The installed BB 0.52.0 / host SDK
-0.6.255 cannot run this release. Published build dependencies are pinned to
-`@get-bb/plugin` 1.0.0-rc.6, `@get-bb/plugins` 1.0.0-rc.4 and SDK 0.6.348;
-all provider APIs and regressions work with these versions. The target's exact
-rc.11 / SDK 0.6.354 packages are not yet published. The package retains
-`bb.experimental_providers`, a supported alias, for the current build CLI.
-See [latest import notes](UPSTREAM.md#native-plugin-api-cold-attachments-and-mcp-sign-in-sync-2026-12-30).
+for servers previously seen connected. It runs on BB 0.52.1 with host SDK
+0.6.343 and declares these as minimum versions. The host bundle exports both
+bridge names, and the manifest uses `bb.experimental_providers` for the BB
+0.52.1 CLI. Build and test dependencies remain pinned to `@get-bb/plugin`
+1.0.0-rc.6, `@get-bb/plugins` 1.0.0-rc.4 and SDK 0.6.348. See the
+[compatibility notes](UPSTREAM.md#bb-0521-compatibility-2026-12-31).
 
 Plugin-contributed HTTP MCP servers require BB's #8914
 server/runtime support, host-daemon protocol >=293, and a contributing plugin
@@ -109,11 +107,9 @@ host-worker log forwarding additionally requires daemon protocol >=273. See
   mixed lifetimes can coexist, and model or prompt-prefix changes can prevent
   reuse. A selected or reported one-hour TTL does not prove that the entire
   conversation will be reusable for an hour.
-- **Compatibility depends on the host.** Requires BB 0.48.1 or newer with
-  Plugin SDK >=0.6.354, the native service runtime, and a working Claude login
-  or API access. The TTL selector requires Claude Code 2.1.242 or later. Displaying imported Bash
-  descriptions requires BB support for SDK 0.6.117's description field; BB
-  0.48.1 / SDK 0.6.104 ignores that field.
+- **Compatibility depends on the host.** Requires BB 0.52.1 or newer with
+  Plugin SDK >=0.6.343, the native service runtime, and a working Claude login
+  or API access. The TTL selector requires Claude Code 2.1.242 or later.
 - **New host features need the matching BB update.** Closing withdrawn approval
   cards requires upstream #7797 across runtime, daemon, server, and projection
   (host-daemon protocol 269 or newer). Contributed environment variables on
@@ -268,7 +264,7 @@ context usage on resume, and MCP elicitation cards. The card uses the fork's
 `claude-code-telemetry/mcp-elicitation` namespace and preserves TTL tooltips.
 
 That import used Plugin SDK 0.6.214. The current native-service release
-requires host SDK >=0.6.354; see the requirements above.
+requires host SDK >=0.6.343.
 MCP sign-in warning grouping requires #8336 and host-daemon protocol >=286.
 Keeping the context breakdown during estimates needs #8288's BB thread-view
 changes. The provider alone cannot add either host behavior. See the

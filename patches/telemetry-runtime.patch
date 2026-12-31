@@ -22,10 +22,10 @@ index 56ac2d770dfd65482499acf3e7847e5360df3e14..613214639383aeaaf3286baa292e3474
    },
  });
 diff --git a/server.ts b/server.ts
-index a6e3f1d512a8e29f064a7eb784555a8cd4b6dfa1..5b73f6dffcdbb2f9315f06a39d7c26cc0357e26f 100644
+index a6e3f1d512a8e29f064a7eb784555a8cd4b6dfa1..f5c45c5ba4804e0042aae6140c518dbbe53d5ca4 100644
 --- a/server.ts
 +++ b/server.ts
-@@ -1,9 +1,10 @@
+@@ -1,9 +1,14 @@
 +import { usageMetadataSchema } from "./src/request-usage.js";
 +import { createUsageSource } from "./src/usage-source.js";
 +import { UsageSource } from "./src/usage-contract.js";
@@ -36,81 +36,14 @@ index a6e3f1d512a8e29f064a7eb784555a8cd4b6dfa1..5b73f6dffcdbb2f9315f06a39d7c26cc
  import { CLAUDE_NATIVE_ROOTS_DECLARATION } from "./src/native-roots.js";
 -import { UsageSource } from "./src/usage-contract.js";
 -import { createUsageSource } from "./src/usage-source.js";
++
++// BB 0.52.1 reads the earlier field names for these provider options.
++const ultracodeIcon = { icon: "Sparkles", experimental_icon: "Sparkles" };
++const guidedSignIn = { guidedSignIn: true, internal_DO_NOT_USE_guidedSignIn: true };
  
  export default definePlugin({
    inject: [Hosts, Providers],
-@@ -16,7 +17,6 @@ export default definePlugin({
-       description:
-         "Allow Claude Code to read and write its native auto-memory for bb threads.",
-       default: true,
--      live: true,
-     },
-     subagentsDisabled: {
-       type: "boolean",
-@@ -24,14 +24,12 @@ export default definePlugin({
-       description:
-         "Hide Claude Code's native subagent tools so agents use bb for delegation. Changes restart Claude before the next turn, preserving the conversation.",
-       default: false,
--      live: true,
-     },
-     workflowsDisabled: {
-       type: "boolean",
-       label: "Disable Workflow tool",
-       description: "Hide Claude Code's native Workflow tool for bb threads.",
-       default: false,
--      live: true,
-     },
-     disable1MContext: {
-       type: "boolean",
-@@ -39,7 +37,6 @@ export default definePlugin({
-       description:
-         "Disable the 1M-token context window for Claude Code threads. Applies on the next turn.",
-       default: false,
--      live: true,
-     },
-     chromeEnabled: {
-       type: "boolean",
-@@ -47,7 +44,6 @@ export default definePlugin({
-       description:
-         "Start Claude Code with the Claude in Chrome browser tools. Needs the Chrome extension and a claude.ai login on the host.",
-       default: false,
--      live: true,
-     },
-     artifactsEnabled: {
-       type: "boolean",
-@@ -55,7 +51,6 @@ export default definePlugin({
-       description:
-         "Give Claude Code its Artifact tools to read, publish, and edit claude.ai artifacts. Claude may publish private pages to claude.ai without asking. Needs a claude.ai login on the host. Applies on the next turn.",
-       default: false,
--      live: true,
-     },
-     sandboxEnabled: {
-       type: "boolean",
-@@ -63,7 +58,6 @@ export default definePlugin({
-       description:
-         "Run Bash commands in Claude Code's sandbox in Accept Edits and Approve for me modes. Turn off to use Claude Code's own command approvals and sandbox settings instead.",
-       default: true,
--      live: true,
-     },
-     fullAccessApprovalsEnabled: {
-       type: "boolean",
-@@ -71,7 +65,6 @@ export default definePlugin({
-       description:
-         "Show Claude Code's own approval prompts in Full Access: permissions.ask rules, PreToolUse hooks that answer ask, and Claude Code's built-in safety checks. Off approves every request, so unattended threads never wait. Applies on the next turn.",
-       default: false,
--      live: true,
-     },
-     commandDescriptionsEnabled: {
-       type: "boolean",
-@@ -79,7 +72,6 @@ export default definePlugin({
-       description:
-         "Title Bash command rows with Claude's short description of the command instead of the command itself. Approval prompts still show the command. Takes effect from each thread's next message; existing rows keep their titles.",
-       default: false,
--      live: true,
-     },
-   },
-   apply(ctx) {
-@@ -89,10 +81,9 @@ export default definePlugin({
+@@ -89,10 +94,9 @@ export default definePlugin({
        child.on("bb--provider-usage/list", usage.listResources);
        child.on("bb--provider-usage/read", usage.getResource);
      });
@@ -123,7 +56,7 @@ index a6e3f1d512a8e29f064a7eb784555a8cd4b6dfa1..5b73f6dffcdbb2f9315f06a39d7c26cc
        icon: "./icons/claude-code.svg",
        strings: {
          signInHint: "Run `claude` on the machine to sign in.",
-@@ -105,6 +96,7 @@ export default definePlugin({
+@@ -105,6 +109,7 @@ export default definePlugin({
        },
        ...CLAUDE_NATIVE_ROOTS_DECLARATION,
        maintenance: { health: true, usage: true, installation: true },
@@ -131,16 +64,27 @@ index a6e3f1d512a8e29f064a7eb784555a8cd4b6dfa1..5b73f6dffcdbb2f9315f06a39d7c26cc
        capabilities: {
          supportsServiceTier: true,
          supportsNativeUserQuestion: true,
-@@ -124,8 +116,7 @@ export default definePlugin({
+@@ -123,9 +128,8 @@ export default definePlugin({
+         {
            id: "ultracode",
            label: "Ultracode",
-           icon: "Sparkles",
+-          icon: "Sparkles",
 -          description:
 -            "Extra-high effort plus standing workflow orchestration.",
++          ...ultracodeIcon,
 +          description: "Extra-high effort plus standing workflow orchestration.",
          },
          { id: "max", label: "Max" },
        ],
+@@ -140,7 +144,7 @@ export default definePlugin({
+       ],
+       composerActions: ["plan"],
+       completedTurnDisplay: "flat",
+-      guidedSignIn: true,
++      ...guidedSignIn,
+       env: {
+         passthrough: ["BB_CLAUDE_CODE_EXECUTABLE", "CLAUDE_CODE_OAUTH_TOKEN"],
+       },
 diff --git a/src/bridge/bridge.ts b/src/bridge/bridge.ts
 index e9babe0e349582ea67690efdcbdf29fcfbf3f61d..17c9b474badf955f8bf4fb9924f0d0dbd1933dfe 100644
 --- a/src/bridge/bridge.ts
@@ -1711,6 +1655,23 @@ index 0000000000000000000000000000000000000000..7443bf2aa59c0b96a04045058ecf4232
 +    ),
 +  ).toBe(true);
 +});
+diff --git a/src/host.ts b/src/host.ts
+index 973239af4fbddaabea52c16a45107d62477ccbb9..1add1a83ff246abc81b93b76c584bceb55277a92 100644
+--- a/src/host.ts
++++ b/src/host.ts
+@@ -2,7 +2,11 @@ import os from "node:os";
+ import { definePlugin } from "@get-bb/plugin/host";
+ import { ClaudeNativeRoots, resolveClaudeNativeRoots } from "./native-roots.js";
+ 
+-export { providerBridge } from "./bridge/bridge.js";
++// BB 0.52.1 resolves the bridge by its earlier export name.
++export {
++  providerBridge,
++  providerBridge as experimental_providerBridge,
++} from "./bridge/bridge.js";
+ 
+ export default definePlugin({
+   provides: [ClaudeNativeRoots],
 diff --git a/src/http-error-compat.ts b/src/http-error-compat.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..ce6bb277ab4b40eea99f57d5e97df48efc3fe5e8

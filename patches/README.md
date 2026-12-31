@@ -1,16 +1,16 @@
 # Upstream comparison patches
 
 Base: [get-bb/bb@dcb82902aad58d661ef9a30e8b95ad5ef2c7c8c9](https://github.com/get-bb/bb/tree/dcb82902aad58d661ef9a30e8b95ad5ef2c7c8c9/plugins/provider-claude-code).
-Target: this fork's source snapshot, version `0.1.0-telemetry.27+upstream.dcb8290`.
-Source snapshot SHA-256: `e9a3b164800bab1d519d8cca1b7e0ce6f71aff32a4c56ca638e7a8ee212317a6`.
+Target: this fork's source snapshot, version `0.1.0-telemetry.28+upstream.dcb8290`.
+Source snapshot SHA-256: `3aa15c5fef7f9493ea3c5a8ded3828999628870cccfc8ad7dcaa23361a7d83fb`.
 
 - [telemetry-runtime.patch](telemetry-runtime.patch): production TypeScript,
   including request telemetry, cache-write lifetime breakdown, per-session TTL
   selection and its frontend price tooltips, provider identity, and usage-source changes.
-  35 files changed, 2104 insertions(+), 119 deletions(-).
+  36 files changed, 2115 insertions(+), 113 deletions(-).
 - [upstream-to-telemetry.patch](upstream-to-telemetry.patch): all source changes,
   including tests, scripts, documentation, standalone packaging, and lockfile.
-  86 files changed, 12213 insertions(+), 442 deletions(-).
+  87 files changed, 12259 insertions(+), 437 deletions(-).
 
 Both patches use paths relative to the original provider package. From a BB
 repository checkout at the pinned base, run:

@@ -58,6 +58,10 @@ package version as a change detector: it may remain `0.1.0` across many commits.
   Do not overwrite whole fork files with upstream versions without comparing.
 - Keep dependencies and SDK compatibility deliberate. `bb plugin types`
   repins dependencies; do not run it merely to silence a build warning.
+  Verify host API requirements against the supported BB release before adopting
+  an upstream SDK floor. Preserve the BB 0.52.1 bridge export and provider field
+  aliases while supporting that release. A successful build does not verify
+  bridge launch or model discovery.
 - Set the baseline to the latest fully imported provider commit, not an
   arbitrary newer repository HEAD. Update `UPSTREAM_COMMIT` and
   `UPSTREAM_SOURCE_SHA256` in `scripts/update-upstream-patches.py`. The checksum

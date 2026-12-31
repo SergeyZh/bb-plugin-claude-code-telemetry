@@ -49,11 +49,10 @@ Compared with the original provider at
 
 ## Requirements
 
-BB 0.48.1 or newer with Plugin SDK >=0.6.354, the native service runtime,
-Claude Code, and a working Claude account or API access. TTL selection requires Claude Code 2.1.242 or later.
-Displaying imported Bash descriptions needs BB support for SDK 0.6.117's
-description field; BB 0.48.1 / SDK 0.6.104 ignores it. Claude usage remains
-subject to the account's plan and billing.
+BB 0.52.1 or newer with Plugin SDK >=0.6.343, the native service runtime,
+Claude Code, and a working Claude account or API access. TTL selection requires
+Claude Code 2.1.242 or later. Claude usage remains subject to the account's plan
+and billing.
 
 Withdrawn approval cards require a BB host with the upstream #7797 runtime,
 daemon, server, and projection changes (host-daemon protocol 269 or newer).
@@ -61,9 +60,8 @@ Contributed environment variables on health, installation, and command-list
 requests require the upstream #7722 host changes (protocol 270 or newer).
 The provider retains earlier helper backports and their tests. Build dependencies
 are pinned to `@get-bb/plugin` 1.0.0-rc.6, `@get-bb/plugins` 1.0.0-rc.4 and SDK
-0.6.348; the upstream target requires host SDK >=0.6.354. The exact upstream
-rc.11 / SDK 0.6.354 packages are not yet published. The current BB 0.52.0 host
-uses SDK 0.6.255 and requires an update before running this release.
+0.6.348. The host bundle exports the bridge under the names used by SDK 0.6.343
+and by the newer upstream runtime.
 
 Image reads include the upstream #8081 provider fix: successful absolute
 image-path reads settle once as `imageView`; failed and text-only reads remain
@@ -101,13 +99,13 @@ existing requirements above remain. See the
 
 The Ultracode mode button beside the reasoning slider requires BB's #9474
 host/UI changes and the `reasoningSlider` experiment, off by default. The
-provider now emits the native `icon` field with `Sparkles`.
+provider emits `Sparkles` in the `icon` and `experimental_icon` fields.
 No host-daemon protocol or runtime dependency change is required.
 
 
 ## Native services, cold attachments, and MCP sign-in
 
-Version `0.1.0-telemetry.27+upstream.dcb8290` registers native services, answers
+Version `0.1.0-telemetry.28+upstream.dcb8290` registers native services, answers
 Provider Usage's `list`/`read` hooks and keeps both discoverable V1 RPC aliases.
 Cold attachments preserve IDs that never received a prompt without attempting
 to load missing history. MCP sign-in warnings require an earlier successful
