@@ -1284,3 +1284,44 @@ Verified `0.1.0-telemetry.28+upstream.dcb8290` on BB 0.52.1 / host SDK 0.6.343.
 
 Live verification covered reload, bridge launch, model discovery and the usage
 inventory. It did not send a Claude prompt or exercise the browser UI.
+
+## Failure guard and task restart sync, 2027-01-01
+
+Imported the single dispatched provider commit through
+`0212a4a9a0cb16c53b929a17f5d144020bea96de` as
+`0.1.0-telemetry.29+upstream.0212a4a`. The checkout was initially clean at
+`d3842cfe896e6dff970021b99b333eb082f37385`, with the expected imported baseline
+`dcb82902aad58d661ef9a30e8b95ad5ef2c7c8c9`. GitHub history pinned to the target
+and baseline ancestry were checked. All provider files from both exact archives
+were compared; only the three dispatched source/test files changed. The old
+checksum matched, and the target's 105 files have generator `digest()` SHA-256
+`03d3ce4be3cbfa951fcd5d99f18726c6b127ed59807f7980283d93634d16df81`.
+The target package version is `0.1.0`; revision increases once from 28 to 29.
+Both root lockfile version entries match package.json.
+
+Automated verification:
+
+- `npm run typecheck`: passed.
+- `npm test`: 613 passed, 1 opt-in live SDK test skipped; 43 files passed,
+  1 skipped. Includes both new upstream failure-guard/task-restart regressions
+  and all existing fork coverage. No tests were removed or disabled.
+- `npm run build`: passed; server, app and host bundles generated on BB's
+  host SDK 0.6.343. The informational warning reports the unchanged dependency
+  SDK pin 0.6.348. No dependency repinning was performed.
+- Both comparison patches regenerated against the exact target provider
+  directory extracted during this run. Generator `--check` passed, verifying
+  freshness, patch application and resulting source contents.
+- `git diff --check` and staged `git diff --cached --check`: passed.
+
+The change uses existing translation state and delta APIs, requiring no new
+host, SDK, CLI or protocol support. BB >=0.52.1 and host SDK >=0.6.343 remain
+the declared minimums. Bridge export aliases, provider field aliases, native
+registration, usage hooks and standalone packaging remain intact. Existing
+host/UI and external Account Pooler limitations still apply.
+
+These are automated checks. No live Claude request, live model discovery,
+browser check, plugin reload, host update, automation creation, worker agent
+or push was performed. The live test remained opt-in and disabled. This run
+does not re-certify live behavior covered by the previous compatibility check.
+The integration commit uses per-command unsigned flags without changing
+persistent signing settings.

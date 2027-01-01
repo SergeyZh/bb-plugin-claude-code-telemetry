@@ -1519,7 +1519,7 @@ index 0000000000000000000000000000000000000000..947ad3cf03569593bad679178ac3b16a
 +
 +export { RadioGroup, RadioGroupItem };
 diff --git a/src/delta-translation.ts b/src/delta-translation.ts
-index cef61f1ff9c05b4a4260f8732b7560113dcd7f54..b73c60c899b94935b78926ba2a5ee01bbca48212 100644
+index 8282add05bc3cf098d0f08d8d434b99b654241b8..67beabb2b2faf6f2a7dfe027cf522cc56d88dd7f 100644
 --- a/src/delta-translation.ts
 +++ b/src/delta-translation.ts
 @@ -1,4 +1,5 @@
@@ -1586,7 +1586,7 @@ index cef61f1ff9c05b4a4260f8732b7560113dcd7f54..b73c60c899b94935b78926ba2a5ee01b
    function translateAssistantMessage(
      event: unknown,
      state: ClaudeThreadDialectState,
-@@ -939,6 +952,9 @@ export function createClaudeDeltaTranslator(
+@@ -944,6 +957,9 @@ export function createClaudeDeltaTranslator(
        state.latestProviderCheckpointId = providerCheckpointId;
      }
      if (parentToolCallId === undefined) {
@@ -1596,7 +1596,7 @@ index cef61f1ff9c05b4a4260f8732b7560113dcd7f54..b73c60c899b94935b78926ba2a5ee01b
        const requestContextTokens = extractClaudeRequestContextTokens(message);
        if (requestContextTokens !== null) {
          state.latestRequestContextTokens = requestContextTokens;
-@@ -1238,23 +1254,14 @@ export function createClaudeDeltaTranslator(
+@@ -1243,23 +1259,14 @@ export function createClaudeDeltaTranslator(
          attach: "open",
        });
      }
@@ -1626,7 +1626,7 @@ index cef61f1ff9c05b4a4260f8732b7560113dcd7f54..b73c60c899b94935b78926ba2a5ee01b
      }
  
      const pendingHardRateLimitRejection =
-@@ -1519,6 +1526,9 @@ export function createClaudeDeltaTranslator(
+@@ -1524,6 +1531,9 @@ export function createClaudeDeltaTranslator(
      const state = stateFor({ threadId });
      const deltas = releaseHeldSkillOpen(state, undefined);
      if (state.mirror.turnOpen) {
@@ -2679,10 +2679,10 @@ index a6935845b6c3fe856939d454f855094e6391bba0..b1480abe67a3efa44358ac6784bc70a8
      ...(args.options.reasoningLevel
        ? { reasoningLevel: args.options.reasoningLevel }
 diff --git a/src/task-translation.ts b/src/task-translation.ts
-index 0287b6ce9500d87c57afb15352ab8372f6b0ea3c..f6d75b6bf6648876d9b61439be65c35e47785334 100644
+index 11ad01e870e6007033b0663b9d994a9b02ec2069..c72d246d1e9b20db1e18d28ae89fb4ee152b3571 100644
 --- a/src/task-translation.ts
 +++ b/src/task-translation.ts
-@@ -358,7 +358,8 @@ export function translateClaudeTaskMessage(
+@@ -362,7 +362,8 @@ export function translateClaudeTaskMessage(
      if (patch.error !== undefined) {
        task.error = patch.error;
      }

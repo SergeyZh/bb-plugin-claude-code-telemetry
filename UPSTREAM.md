@@ -14,20 +14,20 @@ instructions to reproduce and verify them.
 
 The package version follows
 `<upstream-provider-version>-telemetry.<revision>+upstream.<short-sha>`.
-The current version is `0.1.0-telemetry.28+upstream.dcb8290`:
+The current version is `0.1.0-telemetry.29+upstream.0212a4a`:
 
 - `0.1.0` is the upstream BB provider package version, not the Claude Code CLI
   or Agent SDK version.
-- `telemetry.28` is this fork's release revision. Increment it for every release,
+- `telemetry.29` is this fork's release revision. Increment it for every release,
   including local fixes and upstream imports, even if upstream stays at `0.1.0`.
-- `upstream.dcb8290` identifies the latest fully imported upstream baseline.
+- `upstream.0212a4a` identifies the latest fully imported upstream baseline.
   Use the first seven characters of its commit SHA; keep the full SHA and
   import date below and in the comparison-patch generator.
 
 This is valid SemVer. Build metadata after `+` does not affect version ordering;
 `telemetry.<revision>` determines the order of fork releases for the same base.
 A local fix after this release would be
-`0.1.0-telemetry.29+upstream.dcb8290`. A later upstream import would increment the
+`0.1.0-telemetry.30+upstream.0212a4a`. A later upstream import would increment the
 revision again and replace the SHA with the newly imported baseline.
 
 ## Imported upstream fixes
@@ -1156,3 +1156,38 @@ dependencies remain in use for the bundled bridge code and test helpers. The
 usage hooks apply when the host exposes the matching Provider Usage service.
 BB 0.52.1's Provider Usage integration uses the existing V1 RPC aliases.
 The upstream baseline stays at `dcb8290`. See [verification](VERIFICATION.md#bb-0521-compatibility-2026-12-31).
+
+## Failure guard and task restart sync, 2027-01-01
+
+Imported all provider changes after `dcb8290` through
+[`0212a4a`](https://github.com/get-bb/bb/commit/0212a4a9a0cb16c53b929a17f5d144020bea96de)
+(2026-12-31), "Claude Code: let new tool calls and task restarts through the failure guard (#10781)".
+A fresh top-level tool call can open a turn after failure, forwarding its tool ID
+so a subsequent task can register. A settled task can restart with a different
+tool ID. Late text, draining child calls, unforwarded child tasks and same-ID
+replays remain suppressed. Both upstream task regressions are included.
+Idle timeout, error classification and protocol behavior are unchanged.
+
+The initial checkout was clean at dispatched HEAD
+`d3842cfe896e6dff970021b99b333eb082f37385`, with imported baseline
+`dcb82902aad58d661ef9a30e8b95ad5ef2c7c8c9`. Target-pinned GitHub history
+confirms exactly the dispatched provider commit; compare confirms baseline
+ancestry. Every provider file from both exact archives was compared, and the
+baseline checksum was verified. Only the delta translator, task translator and
+task tests changed. All three patches applied without conflicts, preserving
+fork modifications. Upstream remains `0.1.0`; revision increases once from 28
+to `0.1.0-telemetry.29+upstream.0212a4a`. The full imported baseline is
+`0212a4a9a0cb16c53b929a17f5d144020bea96de`; its 105 provider files have generator
+`digest()` SHA-256
+`03d3ce4be3cbfa951fcd5d99f18726c6b127ed59807f7980283d93634d16df81`.
+
+No new host API, Plugin SDK, wire protocol, Claude CLI minimum or runtime
+dependency is required. Dependencies and the BB >=0.52.1 / host SDK >=0.6.343
+requirements remain unchanged. The BB 0.52.1 bridge export and provider field
+aliases remain intact. Existing host/UI and external Account Pooler limitations
+still apply; this import does not provide external host changes.
+
+Provider identity, request telemetry, cache-write lifetime breakdown, per-thread
+TTL and tooltips, standalone packaging and all fork regressions are preserved.
+No live Claude requests, plugin reload, host update, automation creation,
+worker agents or push were performed.

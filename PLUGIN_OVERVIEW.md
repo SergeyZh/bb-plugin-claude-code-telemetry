@@ -5,7 +5,7 @@ provider and uses the same native login and CLI.
 ## Differences from the built-in provider
 
 Compared with the original provider at
-[dcb8290 (2026-12-30)](https://github.com/get-bb/bb/tree/dcb82902aad58d661ef9a30e8b95ad5ef2c7c8c9/plugins/provider-claude-code):
+[0212a4a (2026-12-31)](https://github.com/get-bb/bb/tree/0212a4a9a0cb16c53b929a17f5d144020bea96de/plugins/provider-claude-code):
 
 - Usage is reported for observed main-agent requests, with message-ID
   deduplication, instead of only a final turn aggregate. Unobserved usage is
@@ -105,7 +105,7 @@ No host-daemon protocol or runtime dependency change is required.
 
 ## Native services, cold attachments, and MCP sign-in
 
-Version `0.1.0-telemetry.28+upstream.dcb8290` registers native services, answers
+Version `0.1.0-telemetry.29+upstream.0212a4a` registers native services, answers
 Provider Usage's `list`/`read` hooks and keeps both discoverable V1 RPC aliases.
 Cold attachments preserve IDs that never received a prompt without attempting
 to load missing history. MCP sign-in warnings require an earlier successful
